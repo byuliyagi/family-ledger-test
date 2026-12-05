@@ -4,3 +4,4 @@ adapter.js
 build_pages.py
 verify_live.py
 *.orig
+verify_calendar_live.py
