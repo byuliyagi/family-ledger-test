@@ -650,6 +650,52 @@
   .tx-amt.in{color:#0E7A5F;}
   .cs3 .v.tiny{font-size:12.5px;}
 
+  /* ── 정기일정 ── */
+  .sched-pill{display:none;align-items:center;gap:4px;background:#fff;border-radius:999px;padding:7px 10px;
+    box-shadow:0 2px 8px rgba(15,23,42,.05);font-size:12px;font-weight:700;color:var(--ink2);letter-spacing:-.01em;}
+  body[data-tab="calendar"] .sched-pill{display:flex;}
+  .sched-pill:active{background:#F2F4F6;}
+  .sched-pill svg{width:14px;height:14px;color:#6D28D9;flex:0 0 14px;}
+  .cal-sch{display:inline-block;margin-top:1px;padding:0 3px;border-radius:4px;font-size:7.5px;font-weight:800;
+    line-height:1.55;letter-spacing:-.02em;}
+  .cal-sch.out{background:#EDE9FE;color:#6D28D9;}
+  .cal-sch.in{background:#ECFDF5;color:#047857;}
+  .sched-sec{margin-top:10px;padding-top:9px;border-top:1px dashed var(--line2);}
+  .sched-h{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 2px 5px;
+    font-size:11px;font-weight:800;color:var(--sub2);letter-spacing:-.01em;}
+  .sched-h button{background:#F2F4F6;border-radius:999px;padding:4px 8px;font-size:10px;font-weight:800;color:var(--ink3);}
+  .sched-row{display:flex;align-items:center;gap:7px;padding:7px 0;}
+  .sched-row + .sched-row{border-top:1px solid var(--line);}
+  .sched-k{flex:0 0 auto;font-size:9.5px;font-weight:800;border-radius:5px;padding:2px 5px;letter-spacing:-.01em;}
+  .sched-k.out{background:#EDE9FE;color:#6D28D9;}
+  .sched-k.in{background:#ECFDF5;color:#047857;}
+  .sched-mid{flex:1;min-width:0;}
+  .sched-mid b{display:block;font-size:12.5px;font-weight:800;letter-spacing:-.025em;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .sched-mid small{display:block;margin-top:1px;font-size:10px;font-weight:600;color:var(--sub);
+    letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .sched-right{flex:0 0 auto;display:flex;flex-direction:column;align-items:flex-end;gap:3px;}
+  .sched-amt{font-size:12.5px;font-weight:800;letter-spacing:-.03em;white-space:nowrap;}
+  .sched-amt.out{color:#B33122;}
+  .sched-amt.in{color:#0E7A5F;}
+  .sched-apply{border-radius:999px;background:#191F28;color:#fff;padding:4px 8px;font-size:9.5px;font-weight:800;
+    letter-spacing:-.02em;white-space:nowrap;}
+  .sched-apply:active{transform:scale(.97);}
+  .sched-done{border-radius:999px;background:#F2F4F6;color:var(--sub);padding:4px 8px;font-size:9.5px;
+    font-weight:800;white-space:nowrap;}
+  .sched-empty{padding:14px 8px 10px;text-align:center;font-size:11.5px;font-weight:600;color:var(--sub);
+    line-height:1.6;letter-spacing:-.01em;}
+  .sched-item{display:flex;align-items:center;gap:8px;width:100%;padding:11px 2px;text-align:left;}
+  .sched-item + .sched-item{border-top:1px solid var(--line);}
+  .sched-item .nm{flex:1;min-width:0;font-size:13px;font-weight:700;letter-spacing:-.02em;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .sched-item .nm small{display:block;margin-top:2px;font-size:10.5px;font-weight:500;color:var(--sub);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .sched-item .amt{font-size:12.5px;font-weight:800;letter-spacing:-.02em;white-space:nowrap;}
+  .sched-add{display:flex;align-items:center;justify-content:center;gap:4px;width:100%;margin-top:12px;
+    padding:13px;border-radius:14px;background:#F2F4F6;font-size:12.5px;font-weight:800;color:var(--ink3);}
+  .sched-add:active{background:#E9ECF1;}
+
   /* ── 공통 ── */
   .empty{padding:30px 10px;text-align:center;color:var(--sub);font-size:12.5px;line-height:1.75;font-weight:500;}
   .toast{position:fixed;left:50%;bottom:calc(108px + env(safe-area-inset-bottom));transform:translate(-50%,14px);
@@ -682,6 +728,10 @@
         <div class="hdr-title" id="hdrTitle">우리집 가계부</div>
       </div>
       <div class="hdr-right">
+        <button class="sched-pill" id="schedPill" aria-label="정기 일정 관리">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3.6" y="5.2" width="16.8" height="14.6" rx="2.6"/><path d="M8 3.4v3.6M16 3.4v3.6M3.6 10h16.8"/><path d="m8.6 14.6 2.2 2.2 4.2-4.2"/></svg>
+          <span>정기 일정</span>
+        </button>
         <span class="preview-chip" id="previewChip" style="display:none">미리보기</span>
         <button class="month-pill" id="monthPill">
           <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
@@ -888,7 +938,8 @@
     return this;
   };
   ['getBootstrap', 'getData', 'addTransaction', 'updateTransaction', 'deleteTransaction',
-   'addIncome', 'deleteIncome', 'saveCards', 'saveCategories', 'requestCardUpdate'].forEach(function (name) {
+   'addIncome', 'deleteIncome', 'saveCards', 'saveCategories', 'requestCardUpdate',
+   'getSchedules', 'saveSchedules'].forEach(function (name) {
     Runner.prototype[name] = function (arg) { return this._run(name, arg); };
   });
 
@@ -1037,6 +1088,11 @@ var SAMPLE = {
     {row:3, date:"2026-11-25", owner:"사용자2", item:"급여", amount:2800000, memo:"11월 급여"},
     {row:4, date:"2026-11-10", owner:"공동", item:"부수입", amount:150000, memo:"중고 나눔 판매"}
   ],
+  schedules: [
+    {id:"S1", name:"급여일", kind:"수입", day:20, amount:4822160, owner:"사용자1", memo:"", active:true},
+    {id:"S2", name:"아파트 관리비", kind:"지출", day:1, amount:328000, owner:"공동", memo:"자동이체", active:true},
+    {id:"S3", name:"현대카드 결제일", kind:"지출", day:12, amount:0, owner:"사용자1", memo:"", active:true}
+  ],
   now: "2026-11-30"
 };
 
@@ -1049,6 +1105,7 @@ var state = {
   cards: [],
   tx: [],
   income: [],            // 수입내역: { row, date, owner, item, amount, memo }
+  schedules: [],         // 정기일정: { id, name, kind, day(0=말일), amount, owner, memo, active }
   month: "",
   tab: "calendar",
   filter: "전체",        // 1차 메뉴: 전체 | 민기 | 혜민 | 공동
@@ -1641,12 +1698,14 @@ function renderCalendar(){
       var d = addDays_(week.start, i);
       var dw = dowOf_(d);
       var e = sumAmt_(txOn_(d)), incD = sumAmt_(incOn_(d));
+      var schW = schedForDate_(d);
       h += '<button class="wcell' + (d === state.calDate ? " sel" : "") + (d === today ? " today" : "")
          + (dw === 0 ? " sun" : (dw === 6 ? " sat" : "")) + '" data-cd="' + d + '">'
          +   '<span class="w">' + DOWS[dw] + '</span>'
          +   '<span class="n">' + Number(d.slice(8, 10)) + '</span>'
          +   (e ? '<span class="e">-' + shortAmt_(e) + '</span>' : '')
          +   (incD ? '<span class="i">+' + shortAmt_(incD) + '</span>' : '')
+         +   (schW.length ? '<span class="cal-sch ' + (schW[0].kind === "수입" ? "in" : "out") + '">정기</span>' : '')
          + '</button>';
     }
     h += '</div>';
@@ -1662,6 +1721,7 @@ function renderCalendar(){
       var ds = m + "-" + pad2_(dd);
       var txs = txOn_(ds), incs = incOn_(ds);
       var eAmt = sumAmt_(txs), iAmt = sumAmt_(incs);
+      var schs = schedForDate_(ds);
       var dw2 = dowOf_(ds), ows = [], seen = {};
       txs.forEach(function(t){
         var o = cardOwner(t);
@@ -1673,6 +1733,7 @@ function renderCalendar(){
          +   (eAmt ? '<span class="e">-' + shortAmt_(eAmt) + '</span>' : '')
          +   (iAmt ? '<span class="i">+' + shortAmt_(iAmt) + '</span>' : '')
          +   (ows.length ? '<span class="dots">' + ows.map(function(o){ return '<i style="background:' + ownerDot_(o) + '"></i>'; }).join('') + '</span>' : '')
+         +   (schs.length ? '<span class="cal-sch ' + (schs[0].kind === "수입" ? "in" : "out") + '">정기</span>' : '')
          + '</button>';
     }
     h += '</div>';
@@ -1711,6 +1772,7 @@ function calDetailHtml_(){
     h += '<div class="day-head"><span>' + dayLabel(d) + '</span><span class="d-sum num">' + sums.join(' · ') + '</span></div>';
     txs.forEach(function(t){ h += '<div class="tx-row">' + txItem(t, true, true) + '</div>'; });
     incs.forEach(function(x){ h += '<div class="tx-row">' + incItem(x, true) + '</div>'; });
+    h += schedRowsHtml_(d, false);
   });
   h += '</section>';
   return h;
@@ -1733,6 +1795,7 @@ function dayDetHtml_(d, extraBtn){
     txs.forEach(function(t){ h += '<div class="tx-row">' + txItem(t, true, true) + '</div>'; });
     incs.forEach(function(x){ h += '<div class="tx-row">' + incItem(x, true) + '</div>'; });
   }
+  h += schedRowsHtml_(d, true);
   h += '<div style="display:flex;justify-content:center"><button class="cal-add" data-addate="' + d + '">+ 이 날 지출 추가</button></div>'
     + '</section>';
   return h;
@@ -1748,6 +1811,8 @@ function onCalendarClick_(e){
   if(inc && !e.target.closest("button")){ openIncomeSheet(inc.getAttribute("data-inc")); return; }
   var b = e.target.closest("button"); if(!b) return;
   if(b.hasAttribute("data-addate")){ quickAdd_(b.getAttribute("data-addate")); return; }
+  if(b.hasAttribute("data-schedmgr")){ openSchedSheet(); return; }
+  if(b.hasAttribute("data-apply")){ applysched_(b.getAttribute("data-apply")); return; }
   if(b.hasAttribute("data-weekall")){ state.calDate = ""; renderCalendar(); return; }
   if(b.hasAttribute("data-cd")){
     state.calDate = b.getAttribute("data-cd");
@@ -1832,6 +1897,298 @@ function incItem(x, hideDate){
     +   (hideDate ? '' : '<span class="mdate num">' + Number(d.slice(5, 7)) + '/' + Number(d.slice(8, 10)) + '</span>') + '</div></div>'
     + '<div class="tx-amt in num">+' + won(x.amount) + '<small>원</small></div>'
     + '</li>';
+}
+
+/* ── 정기일정 (급여일 · 카드 결제일 · 관리비) ───────────────── */
+function normalizeSchedules_(list){
+  var out = [];
+  (list || []).forEach(function(s, i){
+    if(!s) return;
+    var name = String(s.name || "").trim();
+    if(!name) return;
+    var day = Number(s.day);
+    if(!(day >= 1 && day <= 31)) day = 0;       // 0 = 말일
+    out.push({
+      id: String(s.id || "").trim() || ("S" + (i + 1)),
+      name: name,
+      kind: String(s.kind || "").trim() === "수입" ? "수입" : "지출",
+      day: day,
+      amount: Math.max(0, Number(s.amount) || 0),
+      owner: OWNER_ORDER.indexOf(String(s.owner || "")) >= 0 ? String(s.owner) : "공동",
+      memo: String(s.memo || "").trim(),
+      active: s.active !== false
+    });
+  });
+  return out;
+}
+function findSched_(id){
+  var list = state.schedules || [];
+  for(var i = 0; i < list.length; i++){ if(String(list[i].id) === String(id)) return list[i]; }
+  return null;
+}
+/* 그 달의 정기일정 날짜 — 31일처럼 없는 날은 말일로 맞춥니다. */
+function schedDate_(s, m){
+  var dim = daysInMonth_(m);
+  var day = Number(s.day) || 0;
+  if(!day || day > dim) day = dim;
+  return m + "-" + pad2_(day);
+}
+/* 그 날짜에 있는 정기일정(그 달 기준) */
+function schedForDate_(d){
+  var ds = String(d || "").slice(0, 10);
+  var m = monthOf(ds);
+  return (state.schedules || []).filter(function(s){
+    return s.active !== false && schedDate_(s, m) === ds;
+  });
+}
+function schedWhen_(s){
+  return s.day ? "매월 " + s.day + "일" : "매월 말일";
+}
+function schedMetaText_(s){
+  return schedWhen_(s) + " · " + s.owner + (s.memo ? " · " + s.memo : "");
+}
+/* 이번 달에 이미 반영됐는지 — 같은 날·같은 금액에 이름이나 메모가 걸리는 항목이 있으면 반영됨 */
+function schedApplied_(s){
+  var d = schedDate_(s, state.month);
+  var name = String(s.name || "");
+  var amt = Number(s.amount || 0);
+  function fitsAmount(v){ return !amt || Number(v || 0) === amt; }
+  function fitsName(txt, item){
+    if(name && String(txt || "").indexOf(name) >= 0) return true;
+    var nm = name.replace(/\s/g, "");
+    var it = String(item || "").replace(/\s/g, "");
+    return !!(nm && it && nm.indexOf(it) >= 0);   // '급여일' ↔ 항목 '급여'
+  }
+  if(s.kind === "수입"){
+    return (state.income || []).some(function(x){
+      return String(x.date || "").slice(0, 10) === d && fitsAmount(x.amount)
+          && fitsName(x.memo, x.item);
+    });
+  }
+  return txOn_(d).some(function(t){
+    return fitsAmount(t.amount) && fitsName(t.desc, t.category);
+  });
+}
+function schedRowsHtml_(d, withApply){
+  var schs = schedForDate_(d);
+  if(!schs.length) return "";
+  var h = '<div class="sched-sec">'
+    + '<div class="sched-h"><span>정기 일정</span><button data-schedmgr="1">관리</button></div>';
+  schs.forEach(function(s){
+    var inKind = s.kind === "수입";
+    var done = withApply ? schedApplied_(s) : false;
+    h += '<div class="sched-row">'
+      +   '<span class="sched-k ' + (inKind ? "in" : "out") + '">' + (inKind ? "수입" : "지출") + '</span>'
+      +   '<span class="sched-mid"><b>' + esc(s.name) + '</b><small>' + esc(schedMetaText_(s)) + '</small></span>'
+      +   '<span class="sched-right">'
+      +     (s.amount ? '<span class="sched-amt ' + (inKind ? "in" : "out") + '">' + (inKind ? "+" : "-") + won(s.amount) + '원</span>' : '')
+      +     (withApply ? (done ? '<span class="sched-done">반영됨</span>'
+                               : '<button class="sched-apply" data-apply="' + esc(s.id) + '">이번 달 반영</button>') : '')
+      +   '</span>'
+      + '</div>';
+  });
+  h += '</div>';
+  return h;
+}
+/* 반영 → 입력 화면을 그 날짜·금액·이름으로 채워 엽니다(카테고리는 직접 고름). */
+function applysched_(id){
+  var s = findSched_(id);
+  if(!s) return;
+  var d = schedDate_(s, state.month);
+  state.form.mode = s.kind === "수입" ? "in" : "out";
+  state.form.date = d;
+  state.form.owner = s.owner;
+  state.form.amount = s.amount ? Number(s.amount) : "";
+  state.form.desc = s.name;
+  state.form.memo = s.memo || "";
+  if(s.kind === "수입"){
+    var item = "기타";
+    if(s.name.indexOf("급여") >= 0) item = "급여";
+    else if(s.name.indexOf("상여") >= 0) item = "상여";
+    else if(s.name.indexOf("부수입") >= 0) item = "부수입";
+    state.form.item = item;
+  } else {
+    var c = cardsOfOwner(s.owner)[0];
+    state.form.card = c ? c.name : "";
+  }
+  closeSheet();
+  if(state.tab !== "add") switchTab("add");
+  renderAdd();
+}
+
+/* ── 정기일정 관리 시트 ── */
+var schedDraft = null;
+var schedMode = "list";
+
+function openSchedSheet(){
+  schedMode = "list";
+  schedDraft = null;
+  renderSchedSheet();
+  openSheetEl();
+}
+function renderSchedSheet(){
+  var panel = document.getElementById("sheetPanel");
+  if(!panel) return;
+  panel.classList.remove("ed-panel");
+  if(schedMode === "edit"){ renderSchedForm_(panel); return; }
+
+  var list = state.schedules || [];
+  var h = '<div class="grab"></div>'
+    + '<h3>정기 일정</h3>'
+    + '<div class="ed-sub">급여일·카드 결제일·관리비처럼 매달 같은 날 반복되는 일정을 달력에 표시합니다.<br>그날 상세에서 <b>이번 달 반영</b>을 누르면 금액·날짜가 채워진 입력 화면이 열립니다.</div>';
+  if(list.length){
+    list.forEach(function(s){
+      var inKind = s.kind === "수입";
+      h += '<button class="sched-item" data-edit="' + esc(s.id) + '">'
+        +   '<span class="sched-k ' + (inKind ? "in" : "out") + '">' + (inKind ? "수입" : "지출") + '</span>'
+        +   '<span class="nm">' + esc(s.name) + '<small>' + esc(schedWhen_(s)) + ' · ' + esc(s.owner) + (s.active === false ? ' · 숨김' : '') + '</small></span>'
+        +   (s.amount ? '<span class="amt">' + won(s.amount) + '원</span>' : '')
+        + '</button>';
+    });
+  } else {
+    h += '<div class="sched-empty">아직 등록한 정기 일정이 없어요.<br>급여일·카드 결제일을 넣어 두면 달력에 표시돼요.</div>';
+  }
+  h += '<button class="sched-add" data-new="1">+ 일정 추가</button>';
+  panel.innerHTML = h;
+  panel.onclick = function(e){
+    var b = e.target.closest("button"); if(!b) return;
+    if(b.hasAttribute("data-new")){ startSchedDraft_(null); return; }
+    var id = b.getAttribute("data-edit");
+    if(id){ startSchedDraft_(id); return; }
+  };
+}
+function startSchedDraft_(id){
+  var s = id ? findSched_(id) : null;
+  schedDraft = s ? {
+    id: s.id, name: s.name, kind: s.kind, day: s.day,
+    amount: s.amount, owner: s.owner, memo: s.memo, active: s.active !== false
+  } : {
+    id: "S" + (new Date()).getTime(), name: "", kind: "지출", day: 1,
+    amount: 0, owner: "공동", memo: "", active: true
+  };
+  schedMode = "edit";
+  renderSchedSheet();
+}
+function renderSchedForm_(panel){
+  var d = schedDraft;
+  var h = '<div class="grab"></div>'
+    + '<h3>' + (findSched_(d.id) ? "정기 일정 수정" : "정기 일정 추가") + '</h3>'
+    + '<div class="ed-sub">매달 같은 날 반복되는 일정을 적어 두면 달력과 그날 상세에 표시돼요.</div>'
+    + '<div class="ed-lab">일정명</div>'
+    + '<div class="ed-memo" style="padding:4px 14px"><input id="schedName" maxlength="40" placeholder="예: 급여일, 아파트 관리비, 현대카드 결제일" value="' + esc(d.name) + '" style="width:100%;min-height:44px;font-size:14px;font-weight:600;font-family:inherit;background:transparent;border:0"></div>'
+    + '<div class="ed-lab">구분</div>'
+    + '<div class="seg" id="schedKind">'
+    +   '<button data-k="지출" class="' + (d.kind === "지출" ? "on" : "") + '">지출</button>'
+    +   '<button data-k="수입" class="' + (d.kind === "수입" ? "on" : "") + '">수입</button>'
+    + '</div>'
+    + '<div class="ed-lab">매월 언제</div>'
+    + '<div class="sched-dayrow">'
+    +   '<input id="schedDay" type="number" min="1" max="31" inputmode="numeric" value="' + (d.day ? d.day : "") + '" placeholder="1~31" style="width:76px;height:40px;border-radius:12px;background:#F7F8FA;padding:0 12px;font-size:14px;font-weight:700;-webkit-appearance:none;appearance:none">'
+    +   '<span style="font-size:12px;font-weight:600;color:var(--sub)">일</span>'
+    +   '<button class="gchip ' + (!d.day ? "on" : "") + '" data-last="1">말일</button>'
+    + '</div>'
+    + '<div class="ed-lab">금액 (예상 · 선택)</div>'
+    + '<div class="ed-memo" style="padding:4px 14px"><input id="schedAmt" inputmode="numeric" placeholder="0" value="' + (d.amount ? won(d.amount) : "") + '" style="width:100%;min-height:44px;font-size:14px;font-weight:700;font-family:inherit;background:transparent;border:0"></div>'
+    + '<div class="ed-lab">담당</div>'
+    + '<div class="seg" id="schedOwner">'
+    +   ['민기','혜민','공동'].map(function(o){ return '<button data-o="' + o + '" class="' + (d.owner === o ? "on" : "") + '">' + o + '</button>'; }).join('')
+    + '</div>'
+    + '<div class="ed-lab">메모 (선택)</div>'
+    + '<div class="ed-memo"><textarea id="schedMemo" rows="2" maxlength="120" placeholder="예: 자동이체">' + esc(d.memo) + '</textarea></div>'
+    + '<div class="ed-btns">'
+    +   (findSched_(d.id) ? '<button class="ed-cancel" id="schedDel" style="color:#B33122">삭제</button>' : '<button class="ed-cancel" id="schedBack">목록</button>')
+    +   '<button class="save" id="schedSave">저장하기</button>'
+    + '</div>';
+  panel.innerHTML = h;
+  panel.classList.add("ed-panel");
+  panel.scrollTop = 0;
+
+  var nm = document.getElementById("schedName");
+  if(nm) nm.oninput = function(){ schedDraft.name = this.value; };
+  var am = document.getElementById("schedAmt");
+  if(am) am.oninput = function(){
+    var v = this.value.replace(/[^0-9]/g, "");
+    schedDraft.amount = v ? Number(v) : 0;
+    this.value = v ? Number(v).toLocaleString("ko-KR") : "";
+  };
+  var dy = document.getElementById("schedDay");
+  if(dy) dy.oninput = function(){
+    var v = this.value.replace(/[^0-9]/g, "");
+    var n = v ? Math.min(31, Math.max(1, Number(v))) : 0;
+    schedDraft.day = n;
+    var last = panel.querySelector('[data-last]');
+    if(last) last.classList.toggle("on", !n);
+  };
+  var mm = document.getElementById("schedMemo");
+  if(mm) mm.oninput = function(){ schedDraft.memo = this.value; };
+
+  panel.onclick = function(e){
+    var b = e.target.closest("button"); if(!b) return;
+    if(b.id === "schedSave"){ saveSchedDraft_(); return; }
+    if(b.id === "schedDel"){ deleteSched_(schedDraft.id); return; }
+    if(b.id === "schedBack"){ schedMode = "list"; schedDraft = null; renderSchedSheet(); return; }
+    if(b.hasAttribute("data-last")){
+      schedDraft.day = 0;
+      var inp = document.getElementById("schedDay"); if(inp) inp.value = "";
+      var all = panel.querySelectorAll("[data-last]");
+      for(var i = 0; i < all.length; i++) all[i].classList.toggle("on", all[i] === b);
+      return;
+    }
+    if(b.hasAttribute("data-k")){
+      schedDraft.kind = b.getAttribute("data-k");
+      var ks = panel.querySelectorAll("#schedKind button");
+      for(var j = 0; j < ks.length; j++) ks[j].classList.toggle("on", ks[j] === b);
+      return;
+    }
+    if(b.hasAttribute("data-o")){
+      schedDraft.owner = b.getAttribute("data-o");
+      var os = panel.querySelectorAll("#schedOwner button");
+      for(var k = 0; k < os.length; k++) os[k].classList.toggle("on", os[k] === b);
+    }
+  };
+}
+function saveSchedDraft_(){
+  var d = schedDraft;
+  if(!d) return;
+  if(!String(d.name || "").trim()){ toast("일정명을 입력해 주세요"); return; }
+  var list = (state.schedules || []).slice();
+  var item = {
+    id: d.id, name: String(d.name).trim(), kind: d.kind === "수입" ? "수입" : "지출",
+    day: Number(d.day) || 0, amount: Number(d.amount) || 0, owner: d.owner || "공동",
+    memo: String(d.memo || "").trim(), active: true
+  };
+  var at = -1;
+  list.forEach(function(x, i){ if(String(x.id) === String(d.id)) at = i; });
+  if(at >= 0) list[at] = item; else list.push(item);
+  persistSchedules_(list, "정기 일정을 " + (at >= 0 ? "수정" : "추가") + "했어요");
+}
+function deleteSched_(id){
+  var list = (state.schedules || []).filter(function(s){ return String(s.id) !== String(id); });
+  persistSchedules_(list, "정기 일정을 삭제했어요");
+}
+function persistSchedules_(list, msg){
+  state.schedules = normalizeSchedules_(list);
+  schedMode = "list";
+  schedDraft = null;
+  if(!state.live){
+    closeSheet();
+    renderAll();
+    toast(msg + " (미리보기)");
+    return;
+  }
+  google.script.run.withSuccessHandler(function(res){
+    if(res && res.ok){
+      if(res.data) applyData(res.data);
+      if(res.schedules) state.schedules = normalizeSchedules_(res.schedules);
+      closeSheet();
+      renderAll();
+      toast(msg);
+    } else {
+      toast("정기 일정 저장에 실패했어요");
+    }
+  }).withFailureHandler(function(err){
+    toast("저장 실패: " + (err && err.message ? err.message : "다시 시도해 주세요"));
+  }).saveSchedules(state.schedules);
 }
 
 /* ── 카드 탭 ── */
@@ -3751,6 +4108,7 @@ function applyData(d, opts){
   state.cards = normalizeCards(d.cards && d.cards.length ? d.cards : fallbackCards(state.methods));
   state.tx = d.transactions || [];
   state.income = d.incomes || [];
+  if(d.schedules) state.schedules = normalizeSchedules_(d.schedules);
   state.cardUpdate = d.cardUpdateStatus || null;
   state.now = d.now || state.now;
   // 받은 데이터를 기기에 저장 — 다음에 앱을 열 때 서버를 기다리지 않고 이걸로 바로 그립니다.
@@ -3882,6 +4240,8 @@ function boot(){
   switchTab("calendar");
 
   document.getElementById("monthPill").onclick = openMonthSheet;
+  var sp = document.getElementById("schedPill");
+  if(sp) sp.onclick = openSchedSheet;
   document.getElementById("sheet").addEventListener("click", function(e){
     if(e.target.getAttribute("data-close")) closeSheet();
   });
