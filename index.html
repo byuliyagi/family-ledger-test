@@ -748,6 +748,90 @@
     padding:13px;border-radius:14px;background:#F2F4F6;font-size:12.5px;font-weight:800;color:var(--ink3);}
   .sched-add:active{background:#E9ECF1;}
 
+  /* ── 내역 검색 ── */
+  .srch{padding:13px 14px 12px;margin-bottom:10px;}
+  .srch-box{display:flex;align-items:center;gap:8px;background:#F7F8FA;border-radius:14px;padding:0 8px 0 12px;height:44px;}
+  .srch-box > svg{width:17px;height:17px;flex:0 0 17px;color:var(--sub2);}
+  .srch-box input{flex:1;min-width:0;height:44px;font-size:14px;font-weight:600;color:var(--ink);letter-spacing:-.02em;background:transparent;
+    -webkit-appearance:none;appearance:none;}
+  .srch-box input::placeholder{color:#9AA3AE;font-weight:500;}
+  .srch-x{display:none;flex:0 0 auto;width:22px;height:22px;border-radius:50%;background:#DCE1E8;color:#fff;
+    font-size:13px;font-weight:800;line-height:1;align-items:center;justify-content:center;}
+  .srch-x.on{display:flex;}
+  .srch-x:active{background:#C7CFD9;}
+  .srch-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px;}
+  .qseg{display:flex;gap:2px;padding:3px;background:#F2F4F6;border-radius:999px;flex:0 0 auto;}
+  .qseg button{padding:6px 11px;border-radius:999px;font-size:11px;font-weight:800;color:var(--sub);letter-spacing:-.02em;white-space:nowrap;}
+  .qseg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 4px rgba(15,23,42,.10);}
+  .srch-hint{flex:1 1 auto;min-width:0;text-align:right;font-size:10.5px;font-weight:600;color:var(--sub2);
+    letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  mark.qm{background:#FFEEA8;color:inherit;border-radius:3px;padding:0 1px;font-weight:800;}
+  .qmore{display:flex;align-items:center;justify-content:center;gap:5px;width:100%;margin:2px 0 6px;padding:12px;
+    border-radius:14px;background:#EEF2FF;color:#1E3A8A;font-size:11.5px;font-weight:800;letter-spacing:-.02em;}
+
+  /* ── 지난달 같은 기간 비교 ── */
+  .cmp{padding:17px 18px 15px;}
+  .cmp-h{display:flex;align-items:baseline;justify-content:space-between;gap:8px;}
+  .cmp-h .t{font-size:13px;font-weight:800;letter-spacing:-.03em;color:var(--ink2);}
+  .cmp-h .d{font-size:10.5px;font-weight:700;color:var(--sub2);letter-spacing:-.01em;white-space:nowrap;}
+  .cmp-rows{margin-top:13px;display:flex;flex-direction:column;gap:9px;}
+  .cmp-row{display:flex;align-items:center;gap:8px;}
+  .cmp-row .k{flex:0 0 auto;width:78px;font-size:10.5px;font-weight:700;color:var(--sub);letter-spacing:-.02em;white-space:nowrap;}
+  .cmp-row .bar{flex:1 1 auto;min-width:0;height:9px;border-radius:999px;background:#F1F4F8;overflow:hidden;}
+  .cmp-row .bar i{display:block;height:100%;border-radius:999px;transition:width .7s cubic-bezier(.2,.8,.2,1);}
+  .cmp-row .v{flex:0 0 auto;font-size:12.5px;font-weight:800;letter-spacing:-.03em;white-space:nowrap;}
+  .cmp-row.now .k{color:var(--ink3);font-weight:800;}
+  .cmp-row.prev .v{color:var(--sub);font-weight:700;}
+  .cmp-delta{display:inline-flex;align-items:center;gap:4px;margin-top:13px;padding:7px 11px;border-radius:11px;
+    font-size:12px;font-weight:800;letter-spacing:-.02em;}
+  .cmp-delta.down{background:#EDF9F4;color:#0E9F6E;}
+  .cmp-delta.up{background:#FFF1F3;color:#E5484D;}
+  .cmp-delta.flat{background:#F2F4F6;color:var(--sub);}
+  .cmp-foot{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-top:10px;
+    font-size:10.5px;font-weight:600;color:var(--sub2);letter-spacing:-.01em;white-space:nowrap;}
+  .cmp-foot b{font-weight:800;color:var(--ink3);}
+  .cmpline{margin-top:12px;font-size:10px;font-weight:600;color:var(--sub2);letter-spacing:-.01em;line-height:1.5;}
+  .legend .cmpv{font-size:9px;font-weight:800;letter-spacing:-.01em;margin-left:4px;flex:0 0 auto;}
+  .legend .cmpv.down{color:#0E9F6E;}
+  .legend .cmpv.up{color:#E5484D;}
+  .legend .cmpv.flat{color:var(--sub2);}
+
+  /* ── 카드 청구 예정 ── */
+  .bill{padding:17px 18px 8px;}
+  .bill-h{display:flex;align-items:baseline;justify-content:space-between;gap:8px;}
+  .bill-h .t{font-size:13px;font-weight:800;letter-spacing:-.03em;color:var(--ink2);}
+  .bill-h .d{font-size:10.5px;font-weight:700;color:var(--sub2);white-space:nowrap;letter-spacing:-.01em;}
+  .bill-big{margin-top:7px;font-size:31px;font-weight:800;letter-spacing:-.045em;line-height:1.1;color:var(--ink);}
+  .bill-big span{font-size:17px;font-weight:700;color:var(--ink3);margin-left:3px;letter-spacing:-.02em;}
+  .bill-sub{margin-top:6px;font-size:11px;font-weight:600;color:var(--sub);letter-spacing:-.01em;line-height:1.55;}
+  .bill-rows{margin-top:11px;border-top:1px solid var(--line);}
+  .bill-row{display:flex;align-items:center;gap:8px;width:100%;padding:10px 0;text-align:left;}
+  .bill-row + .bill-row{border-top:1px solid var(--line);}
+  .bill-row:active{background:#FAFBFC;}
+  .bill-row .cdot{flex:0 0 7px;width:7px;height:7px;border-radius:50%;}
+  .bill-row .mid{flex:1 1 auto;min-width:0;}
+  .bill-row .nm{display:block;font-size:12.5px;font-weight:700;color:var(--ink2);letter-spacing:-.025em;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .bill-row .per{display:block;margin-top:2px;font-size:10px;font-weight:600;color:var(--sub2);letter-spacing:-.01em;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .bill-row .tag{flex:0 0 auto;font-size:9.5px;font-weight:800;border-radius:6px;padding:3px 6px;letter-spacing:-.01em;white-space:nowrap;}
+  .bill-row .tag.on{background:#EEF2FF;color:#1E3A8A;}
+  .bill-row .tag.deb{background:#F2F4F6;color:#6B7684;}
+  .bill-row .tag.none{background:#FFF7ED;color:#C2410C;}
+  .bill-row .amt{flex:0 0 auto;font-size:12.5px;font-weight:800;letter-spacing:-.03em;white-space:nowrap;}
+  .bill-row .chev{flex:0 0 12px;width:12px;height:12px;color:#C4CCD6;}
+  .bill-note{padding:9px 2px 10px;font-size:10px;font-weight:600;color:var(--sub2);letter-spacing:-.01em;
+    text-align:center;line-height:1.55;}
+  .orow-bill{display:block;margin-top:4px;font-size:10px;font-weight:600;color:var(--sub2);letter-spacing:-.01em;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+
+  /* ── 카드 결제일 설정 ── */
+  .bill-days{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;}
+  .bill-day{padding:9px 0;border-radius:10px;background:#F5F7FA;font-size:11.5px;font-weight:700;
+    color:var(--ink3);letter-spacing:-.02em;text-align:center;white-space:nowrap;}
+  .bill-day.on{background:#191F28;color:#fff;font-weight:800;}
+  .bill-day.dim{color:var(--sub2);font-weight:700;}
+
   /* ── 공통 ── */
   .empty{padding:30px 10px;text-align:center;color:var(--sub);font-size:12.5px;line-height:1.75;font-weight:500;}
   .toast{position:fixed;left:50%;bottom:calc(108px + env(safe-area-inset-bottom));transform:translate(-50%,14px);
@@ -858,7 +942,7 @@
 (function () {
   if (window.google && window.google.script && window.google.script.run) return; // 진짜 Apps Script 안에서는 아무것도 하지 않음
 
-  var API_URL = 'https://script.google.com/macros/s/AKfycbxKUQZZvjk5Sdt52UA2-oJlt_AWkhJO6lBojw0tg53tFHrDRLIglOX5NOuWhkkDVdSwVA/exec';
+  var API_URL = 'https://script.google.com/macros/s/AKfycbz55BbMTD4XOzFj40ay8h7Rfyp9cTeM8Cs93xjickt7ERhnOMSl-2GFumwMCPXzPm2DeA/exec';
   var LS_KEY = 'ledger_api_token_v1';
   var token = '';
   var seq = 0;
@@ -1163,6 +1247,8 @@ var state = {
   filter: "전체",        // 1차 메뉴: 전체 | 민기 | 혜민 | 공동
   cardFilter: "전체",    // 2차 메뉴: 카드 이름 또는 "전체"
   sort: "date_desc",     // date_desc | date_asc | amt_desc | amt_asc | card
+  q: "",                 // 내역 검색어
+  qScope: "month",       // month | all — 검색 범위(이번 달 / 전체 기간)
   calMode: "month",      // month | week
   calDate: "",           // 달력에서 고른 날짜(YYYY-MM-DD) — 비어 있으면 그 달/그 주 전체
   weekIdx: 1,            // 주간 보기: 그 달의 주차(1부터)
@@ -1404,6 +1490,151 @@ function prevMonth(m){
   var y = Number(p[0]), mo = Number(p[1]) - 1;
   if(mo === 0){ y -= 1; mo = 12; }
   return y + "-" + (mo<10?"0":"") + mo;
+}
+
+/* ── 지난달 같은 기간 비교 ─────────────────────────────────
+   이번 달 1일~오늘(지난 달을 보고 있으면 그 달 전체)과
+   지난달 1일~같은 날짜까지의 지출을 비교합니다. */
+function periodCompare_(m){
+  var today = nowDate_();
+  var isCur = (m === today.slice(0,7));
+  var dd = isCur ? Number(today.slice(8,10)) : daysInMonth_(m);
+  var pm = prevMonth(m);
+  var pdd = Math.min(dd, daysInMonth_(pm));
+  var curList = rangeTx_(m + "-01", m + "-" + pad2_(dd));
+  var prevList = rangeTx_(pm + "-01", pm + "-" + pad2_(pdd));
+  var a = sumAmt_(curList), b = sumAmt_(prevList);
+  return {
+    isCur: isCur, dd: dd, pm: pm, pdd: pdd,
+    a: a, b: b, diff: a - b, rate: b > 0 ? (a - b) / b * 100 : null,
+    prevCats: aggregate(prevList).cats, prevFull: monthTotal(pm)
+  };
+}
+function mdShort_(d){
+  var s = String(d || "").slice(0, 10);
+  if(s.length < 10) return s;
+  return Number(s.slice(5,7)) + "." + Number(s.slice(8,10));
+}
+function cmpBadgeHtml_(cur, prev){
+  var d = Number(cur||0) - Number(prev||0);
+  if(!prev) return '<span class="cmpv flat">새 지출</span>';
+  if(!d) return '<span class="cmpv flat">그대로</span>';
+  var cls = d > 0 ? "up" : "down";
+  return '<span class="cmpv ' + cls + '">' + (d > 0 ? "▲ " : "▼ ") + shortAmt_(Math.abs(d)) + '</span>';
+}
+
+/* ── 카드 결제일 · 청구 예정액 ──────────────────────────────
+   결제일 설정은 이 기기에만 저장합니다(localStorage).
+   신용카드는 '결제일 다음 날 ~ 다음 결제일'에 생긴 사용분을 그 결제일에 청구하는 것으로 계산합니다.
+   하나카드 13일·현대카드 12일은 확인된 값이라 처음 값으로 넣어 두고, 화면에서 바꿀 수 있습니다. */
+var BILL_KEY = "ledger_card_billing_v1";
+var BILL_KNOWN = { "하나카드": 13, "현대카드": 12 };
+var billStore = null;
+
+function billStoreLoad_(){
+  if(billStore) return billStore;
+  billStore = {};
+  try{
+    var raw = window.localStorage.getItem(BILL_KEY);
+    var rec = raw ? JSON.parse(raw) : null;
+    if(rec && typeof rec === "object") billStore = rec;
+  }catch(e){ billStore = {}; }
+  return billStore;
+}
+function billStoreSave_(){
+  try{ window.localStorage.setItem(BILL_KEY, JSON.stringify(billStore || {})); }catch(e){}
+}
+function looksDebitCard_(c){
+  var s = String((c && c.name) || "") + " " + String((c && c.brand) || "");
+  return /온통대전|지역화폐|체크|선불|직불/.test(s);
+}
+function billCfgOf_(c){
+  var st = billStoreLoad_()[c.name];
+  var mode = st && st.mode ? st.mode : (looksDebitCard_(c) ? "debit" : "credit");
+  var day = st ? (typeof st.day === "number" ? st.day : null)
+               : (BILL_KNOWN.hasOwnProperty(c.name) ? BILL_KNOWN[c.name] : null);
+  if(mode === "debit") day = null;
+  return { mode: mode, day: day, saved: !!st };
+}
+/* day: 1~31, 0 = 말일 → 다음 결제일과 그 이용기간 */
+function billPeriod_(day, today){
+  today = String(today || nowDate_()).slice(0,10);
+  var y = Number(today.slice(0,4)), mo = Number(today.slice(5,7)), d = Number(today.slice(8,10));
+  function lastOf(yy,mm){ return new Date(yy, mm, 0).getDate(); }
+  function dayOf(yy,mm){ return day === 0 ? lastOf(yy,mm) : Math.min(Number(day), lastOf(yy,mm)); }
+  var py = y, pmo = mo, pd = dayOf(y, mo);
+  if(d > pd){ pmo = mo + 1; if(pmo > 12){ pmo = 1; py++; } pd = dayOf(py, pmo); }
+  var qy = py, qmo = pmo - 1;
+  if(qmo < 1){ qmo = 12; qy--; }
+  var start = addDays_(dateStr_(qy, qmo, dayOf(qy, qmo)), 1);
+  var end = dateStr_(py, pmo, pd);
+  return { start: start, end: end, payDate: end };
+}
+function earliestTxDate_(){
+  var min = "";
+  (state.tx || []).forEach(function(t){
+    var d = String(t.date || "").slice(0,10);
+    if(/^\d{4}-\d{2}-\d{2}$/.test(d) && (!min || d < min)) min = d;
+  });
+  return min;
+}
+/* 카드 한 장의 다음 결제 예정 */
+function cardBillOf_(c){
+  var cfg = billCfgOf_(c);
+  var today = nowDate_();
+  var m = today.slice(0,7);
+  var out = {
+    name: c.name, owner: c.owner, mode: cfg.mode, day: cfg.day,
+    amount: 0, payDate: "", start: "", end: "", label: "", set: false, partial: false
+  };
+  if(cfg.mode === "debit"){
+    out.amount = sumAmt_(rangeTx_(m + "-01", today));
+    out.label = Number(m.slice(5,7)) + "월 사용분 · 쓰는 즉시 출금";
+    out.set = true;
+    return out;
+  }
+  if(cfg.day === null || cfg.day === undefined){
+    out.amount = sumAmt_(rangeTx_(m + "-01", today));
+    out.label = "결제일 미설정 · 이번 달 사용분";
+    out.set = false;
+    return out;
+  }
+  var p = billPeriod_(cfg.day, today);
+  out.start = p.start; out.end = p.end; out.payDate = p.payDate; out.set = true;
+  out.amount = (state.tx || []).filter(function(t){
+    if(t.kind === "수입") return false;
+    if(cardOfTx(t).name !== c.name) return false;
+    var d = String(t.date || "").slice(0,10);
+    return d >= p.start && d <= p.end;
+  }).reduce(function(s,t){ return s + Number(t.amount || 0); }, 0);
+  var first = earliestTxDate_();
+  out.partial = !!(first && p.start < first);
+  out.label = mdShort_(p.start) + "~" + mdShort_(p.end) + " 이용분" + (out.partial ? " · 앞부분 데이터 없음" : "");
+  return out;
+}
+function billRows_(){
+  var cards = activeCards().filter(function(c){ return (c.type || "카드") === "카드"; });
+  var rows = cards.map(cardBillOf_);
+  rows.sort(function(x,y){
+    if((x.mode === "debit") !== (y.mode === "debit")) return x.mode === "debit" ? 1 : -1;
+    var oa = OWNER_ORDER.indexOf(x.owner), ob = OWNER_ORDER.indexOf(y.owner);
+    if(oa !== ob) return oa - ob;
+    return cardSortIndex(x.name) - cardSortIndex(y.name);
+  });
+  var credit = rows.filter(function(r){ return r.mode !== "debit"; });
+  var debit = rows.filter(function(r){ return r.mode === "debit"; });
+  return {
+    rows: rows, credit: credit, debit: debit,
+    total: credit.reduce(function(s,r){ return s + r.amount; }, 0),
+    debitTotal: debit.reduce(function(s,r){ return s + r.amount; }, 0),
+    unset: credit.filter(function(r){ return !r.set; })
+  };
+}
+function billOfCard_(name){
+  for(var i = 0; i < state.cards.length; i++){
+    if(state.cards[i].name === name) return (state.cards[i].type || "카드") === "카드" ? cardBillOf_(state.cards[i]) : null;
+  }
+  return null;
 }
 
 /* ── 카드 (결제수단) ──
@@ -2533,8 +2764,12 @@ function renderCards(){
   var root = document.getElementById("screen-cards");
   if(!root) return;
   var a = aggregate(txOf(state.month));
+  var bills = billRows_();
+  var billMap = {};
+  bills.rows.forEach(function(r){ billMap[r.name] = r; });
   // 카드 수동 업데이트 — 요약 탭과 같은 요청·상태 표시를 카드 탭 맨 위에도 둡니다.
-  var h = cardUpdateHtml()
+  var h = billSummaryHtml(bills)
+    + cardUpdateHtml()
     + '<section class="block fade-up">'
     +   '<div class="block-head"><h2>이번 달 카드 사용</h2><span class="head-right">'
     +     '<span class="side num">' + monthTitle(state.month) + ' · ' + won(a.total) + '원</span>'
@@ -2546,7 +2781,7 @@ function renderCards(){
     OWNER_ORDER.forEach(function(o){
       var g = null;
       for(var i = 0; i < groups.length; i++) if(groups[i].owner === o) g = groups[i];
-      if(g) h += ownerBlockHtml(o, g, a.total);
+      if(g) h += ownerBlockHtml(o, g, a.total, billMap);
     });
   }
   h += '</section>'
@@ -2556,6 +2791,8 @@ function renderCards(){
     var b = e.target.closest("button"); if(!b) return;
     if(b.hasAttribute("data-cardupd")){ openCardUpdateSheet(); return; }
     if(b.hasAttribute("data-manage")){ openCardSheet(); return; }
+    var bl = b.getAttribute("data-bill");
+    if(bl){ openBillSheet(bl); return; }
     var own = b.getAttribute("data-own");
     if(own){
       navPush();
@@ -2585,7 +2822,7 @@ function renderSummary(){
      +   '<div class="sum-top"><span class="sum-label">이번 달 수입 · 지출</span>'
      +     (delta===null
              ? '<span class="delta flat">전월 기록 없음</span>'
-             : '<span class="delta ' + (delta>=0?"up":"down") + '">' + (delta>=0?"▲ ":"▼ ") + fmtPct(Math.abs(delta)) + ' 전월 대비</span>')
+             : '<span class="delta ' + (delta>=0?"up":"down") + '">' + (delta>=0?"▲ ":"▼ ") + fmtPct(Math.abs(delta)) + ' 전월 전체 대비</span>')
      +   '</div>'
      +   '<div class="ie-top">'
      +     '<div class="ie-col"><div class="ie-k">수입</div>'
@@ -2613,6 +2850,9 @@ function renderSummary(){
        + '</div>';
   }
   h += '</section>';
+
+  // 지난달 같은 기간과 비교 — 이번 달 1일~오늘 vs 지난달 1일~같은 날짜
+  h += compareHtml_(m);
 
   // 카드 업데이트 요청 — 요약 카드 바로 아래, 한눈에 보이고 누르기 쉬운 자리
   h += cardUpdateHtml();
@@ -2704,6 +2944,7 @@ function renderSummary(){
      +     '<button class="link" data-cats="1">카테고리 관리</button></span></div>'
      +   '<div class="card">';
   if(cats.length){
+    var pcmp = periodCompare_(m);
     var top = cats.slice(0,5);
     var etc = cats.slice(5).reduce(function(s,c){ return s+c.amount; },0);
     var segs = top.map(function(c){ return {v:c.amount, c:c.color}; });
@@ -2716,11 +2957,13 @@ function renderSummary(){
     top.forEach(function(c){
       h += '<li><span class="dot" style="background:' + c.color + '"></span>'
          + '<span class="name">' + esc(c.name) + '</span>'
+         + cmpBadgeHtml_(c.amount, pcmp.prevCats[c.name] || 0)
          + '<span class="val num">' + won(c.amount) + '</span>'
          + '<span class="pc num">' + fmtPct(pct(c.amount,a.total)) + '</span></li>';
     });
     if(etc>0) h += '<li><span class="dot" style="background:#D5DBE5"></span><span class="name">그 외 ' + (cats.length-top.length) + '개</span><span class="val num">' + won(etc) + '</span><span class="pc num">' + fmtPct(pct(etc,a.total)) + '</span></li>';
-    h += '</ul></div>';
+    h += '</ul></div>'
+       + '<div class="cmpline">▲▼는 지난달 같은 기간(' + Number(pcmp.pm.slice(5,7)) + '월 1일~' + pcmp.pdd + '일) 대비 금액이에요.</div>';
   } else {
     h += '<div class="empty">아직 이번 달 지출이 없어요.</div>';
   }
@@ -2745,8 +2988,88 @@ function renderSummary(){
   bindSummary();
 }
 
+/* 요약 상단 — 지난달 같은 기간(1일~오늘)과 비교 */
+function compareHtml_(m){
+  var c = periodCompare_(m);
+  var max = Math.max(c.a, c.b, 1);
+  var h = '<section class="card cmp fade-up">'
+    + '<div class="cmp-h"><span class="t">' + (c.isCur ? "지난달 같은 기간과 비교" : "그 전달 같은 기간과 비교") + '</span>'
+    +   '<span class="d">' + Number(m.slice(5,7)) + '.' + c.dd + ' · ' + Number(c.pm.slice(5,7)) + '.' + c.pdd + ' 기준</span></div>'
+    + '<div class="cmp-rows">'
+    +   '<div class="cmp-row now"><span class="k">이번 달</span>'
+    +     '<span class="bar"><i style="width:' + Math.max(1.5, pct(c.a, max)).toFixed(1) + '%;background:linear-gradient(90deg,#1E40AF,#60A5FA)"></i></span>'
+    +     '<span class="v num">' + won(c.a) + '</span></div>'
+    +   '<div class="cmp-row prev"><span class="k">지난달 같은 기간</span>'
+    +     '<span class="bar"><i style="width:' + Math.max(1.5, pct(c.b, max)).toFixed(1) + '%;background:#C9D3E0"></i></span>'
+    +     '<span class="v num">' + won(c.b) + '</span></div>'
+    + '</div>';
+
+  if(!c.b){
+    h += '<div class="cmp-delta flat">' + (c.a ? "지난달 같은 기간 기록이 없어 비교하지 못했어요" : "이번 달 지출이 아직 없어요") + '</div>';
+  } else if(!c.diff){
+    h += '<div class="cmp-delta flat">지난달 같은 기간과 같아요</div>';
+  } else if(c.diff > 0){
+    h += '<div class="cmp-delta up">▲ ' + won(c.diff) + '원 더 씀'
+       + (c.rate === null ? "" : ' · ' + fmtPct(Math.abs(c.rate)) + ' 많아요') + '</div>';
+  } else {
+    h += '<div class="cmp-delta down">▼ ' + won(-c.diff) + '원 덜 씀'
+       + (c.rate === null ? "" : ' · ' + fmtPct(Math.abs(c.rate)) + ' 적어요') + '</div>';
+  }
+
+  h += '<div class="cmp-foot"><span>지난달 전체 지출 <b class="num">' + won(c.prevFull) + '원</b></span>'
+    +   '<span>' + (c.b ? (c.diff < 0 ? "이번 달 페이스가 더 느려요" : (c.diff > 0 ? "이번 달 페이스가 더 빨라요" : "같은 페이스예요")) : "") + '</span>'
+    + '</div>'
+    + '</section>';
+  return h;
+}
+
+/* 카드 한 장의 청구 예정 — 카드 블록 행 아래 한 줄 */
+function billLineHtml_(b){
+  if(!b) return "";
+  var t;
+  if(b.mode === "debit") t = "즉시 출금 · 이번 달 " + won(b.amount) + "원";
+  else if(!b.set) t = "결제일 미설정 · 이번 달 " + won(b.amount) + "원";
+  else t = Number(b.payDate.slice(5,7)) + "/" + Number(b.payDate.slice(8,10)) + " 결제 예정 " + won(b.amount) + "원";
+  return '<span class="orow-bill">' + esc(t) + '</span>';
+}
+
+/* 카드 탭 맨 위 — 카드별 청구 예정 요약 */
+function billSummaryHtml(s){
+  if(!s || !s.rows.length) return "";
+  var pays = s.credit.filter(function(r){ return r.set; }).map(function(r){ return r.payDate; }).sort();
+  var next = pays.length ? pays[0] : "";
+  var h = '<section class="card bill fade-up">'
+    + '<div class="bill-h"><span class="t">카드 청구 예정</span>'
+    +   '<span class="d">' + (next ? Number(next.slice(5,7)) + '월 ' + Number(next.slice(8,10)) + '일 결제부터' : '결제일 미설정') + '</span></div>'
+    + '<div class="bill-big num">' + won(s.total) + '<span>원</span></div>'
+    + '<div class="bill-sub">신용카드 ' + s.credit.length + '장'
+    +   (s.unset.length ? ' · 결제일 미설정 ' + s.unset.length + '장은 이번 달 사용분으로 계산' : ' · 결제일 다음 날부터 다음 결제일까지 이용분')
+    +   '</div>'
+    + '<div class="bill-rows">';
+  s.rows.forEach(function(r){
+    var tag, tagCls;
+    if(r.mode === "debit"){ tag = "즉시"; tagCls = "deb"; }
+    else if(!r.set){ tag = "미설정"; tagCls = "none"; }
+    else { tag = (r.day === 0 ? "말일" : r.day + "일"); tagCls = "on"; }
+    h += '<button class="bill-row" data-bill="' + esc(r.name) + '">'
+      +   '<span class="cdot" style="background:' + cardColor(r) + '"></span>'
+      +   '<span class="mid"><span class="nm">' + esc(r.name) + '</span>'
+      +     '<span class="per">' + esc(r.label) + '</span></span>'
+      +   '<span class="tag ' + tagCls + '">' + esc(tag) + '</span>'
+      +   '<span class="amt num">' + won(r.amount) + '</span>'
+      +   '<span class="chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 5.5 16 12l-6.5 6.5"/></svg></span>'
+      + '</button>';
+  });
+  h += '</div>'
+    + '<div class="bill-note">'
+    +   (s.debitTotal > 0 ? '체크·선불 ' + won(s.debitTotal) + '원은 쓰는 즉시 출금돼요 · ' : '')
+    +   '카드를 누르면 결제일을 바꿀 수 있어요</div>'
+    + '</section>';
+  return h;
+}
+
 /* 결제 주체 종합 블록: 민기 카드 종합 정리 → 카드별 금액·건수·비중 + 바로 보기 */
-function ownerBlockHtml(o, g, total){
+function ownerBlockHtml(o, g, total, billMap){
   var meta = OWNER_META[o] || OWNER_META["공동"];
   var p = pct(g.amount, total);
   var h = '<div class="card ocard ' + ownerTheme(o) + '">'
@@ -2774,6 +3097,7 @@ function ownerBlockHtml(o, g, total){
       +     '<span class="opc num">' + fmtPct(rp) + '</span>'
       +   '</span>'
       +   '<span class="obar"><i style="width:' + Math.min(100, rp).toFixed(1) + '%;background:' + col + '"></i></span>'
+      +   (billMap && billMap[r.name] ? billLineHtml_(billMap[r.name]) : '')
       + '</button>';
   });
   h += '</div>';
@@ -2830,19 +3154,24 @@ function donutSvg(segs, total){
   return out;
 }
 
-function txItem(t, showCard, hideDate){
+function txItem(t, showCard, hideDate, q){
   var o = cardOwner(t);
   var cls = (OWNER_META[o]||OWNER_META["공동"]).cls;
   var d = String(t.date||"");
   var c = colorOf(t.category||"기타");
   var cd = cardOfTx(t);
-  var metaTxt = esc(t.category||"기타");
-  if(showCard && (cd.type||"카드")==="카드") metaTxt += " · " + esc(cd.name);
+  var metaRaw = String(t.category||"기타");
+  if(showCard && (cd.type||"카드")==="카드") metaRaw += " · " + cd.name;
+  if(q && t.memo){
+    var nq = String(q).trim().toLowerCase();
+    if(nq && String(t.memo).toLowerCase().indexOf(nq) >= 0) metaRaw += " · " + t.memo;
+  }
+  var descRaw = t.desc || t.category || "지출";
   return '<li class="tx" data-tx="' + Number(t.row||0) + '">'
     + '<div class="tx-ico" style="background:' + tint(c) + ';color:' + c + '">' + iconSvg(t.category) + '</div>'
-    + '<div class="tx-mid"><div class="tx-desc">' + esc(t.desc || t.category || "지출") + '</div>'
+    + '<div class="tx-mid"><div class="tx-desc">' + (q ? hl_(descRaw, q) : esc(descRaw)) + '</div>'
     +   '<div class="tx-meta"><span class="badge ' + cls + '">' + esc(o) + '</span>'
-    +   '<span class="mtxt">' + metaTxt + '</span>'
+    +   '<span class="mtxt">' + (q ? hl_(metaRaw, q) : esc(metaRaw)) + '</span>'
     +   (hideDate ? '' : '<span class="mdate num">' + Number(d.slice(5,7)) + '/' + Number(d.slice(8,10)) + '</span>') + '</div></div>'
     + '<div class="tx-amt num">' + won(t.amount) + '<small>원</small></div>'
     + '</li>';
@@ -3248,6 +3577,45 @@ function subRow(name, amt, cnt, on, val){
     + '</button>';
 }
 
+/* ── 내역 검색 ── */
+function qPool_(scope){
+  var m = state.month;
+  var all = state.tx.filter(function(t){ return t.kind !== "수입"; });
+  return scope === "all" ? all : all.filter(function(t){ return monthOf(t.date) === m; });
+}
+function qHintHtml_(){
+  var mon = qPool_("month").length, all = qPool_("all").length;
+  if(state.qScope === "all") return "전체 " + all + "건에서 찾아요";
+  return "이번 달 " + mon + "건에서 찾아요" + (all > mon ? " · 전체 " + all + "건" : "");
+}
+function txMatch_(t, q){
+  var needle = String(q || "").toLowerCase().replace(/\s+/g, "");
+  if(!needle) return true;
+  var cd = cardOfTx(t);
+  var hay = [t.desc, t.memo, t.category, cd.name, cd.owner, t.pay, t.sub, t.kind]
+    .filter(function(x){ return x; }).join(" ").toLowerCase().replace(/\s+/g, "");
+  if(hay.indexOf(needle) >= 0) return true;
+  var toks = String(q).trim().split(/\s+/).filter(function(x){ return x; });
+  if(toks.length > 1){
+    var every = toks.every(function(tk){ return hay.indexOf(String(tk).toLowerCase()) >= 0; });
+    if(every) return true;
+  }
+  var digits = String(q).replace(/[^0-9]/g, "");
+  if(digits.length >= 2 && String(Math.round(Number(t.amount) || 0)).indexOf(digits) >= 0) return true;
+  return false;
+}
+/* 검색어를 노란 표시로 감싸기 (HTML 태그가 깨지지 않게 자리표시자를 거쳤다가 바꿉니다) */
+function hl_(txt, q){
+  var s = esc(txt);
+  var toks = String(q || "").trim().split(/\s+/).filter(function(x){ return x && x.length <= 24; });
+  if(!toks.length) return s;
+  toks.slice(0, 4).forEach(function(tk){
+    var pat = tk.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    try{ s = s.replace(new RegExp(pat, "gi"), function(m){ return "\u0001" + m + "\u0002"; }); }catch(e){}
+  });
+  return s.replace(/\u0001/g, '<mark class="qm">').replace(/\u0002/g, '</mark>');
+}
+
 function renderList(){
   var m = state.month;
   var monthTx = state.tx.filter(function(t){ return monthOf(t.date) === m; });
@@ -3274,14 +3642,23 @@ function renderList(){
   }
 
   var base = monthTx.filter(function(t){ return state.filter === "전체" || cardOwner(t) === state.filter; });
-  var list = base.filter(function(t){
-    return state.cardFilter === "전체" || cardOfTx(t).name === state.cardFilter;
-  });
-  var sorted = sortTx(list);
-  var filtered = (state.filter !== "전체" || state.cardFilter !== "전체");
   var tc = state.filter === "전체" ? "" : ownerTheme(state.filter);
 
-  var h = '<div class="card fcard fade-up">'
+  var h = '<div class="card srch fade-up">'
+    +   '<div class="srch-box">'
+    +     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.6" cy="10.6" r="6.3"/><path d="m15.4 15.4 4.3 4.3"/></svg>'
+    +     '<input id="qInput" type="text" inputmode="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="상호명 · 메모 · 카테고리 · 카드" value="' + esc(state.q || "") + '">'
+    +     '<button class="srch-x' + (state.q ? " on" : "") + '" id="qClear" aria-label="검색어 지우기">×</button>'
+    +   '</div>'
+    +   '<div class="srch-foot">'
+    +     '<div class="qseg" id="qSeg">'
+    +       '<button data-qs="month" class="' + (state.qScope !== "all" ? "on" : "") + '">이번 달</button>'
+    +       '<button data-qs="all" class="' + (state.qScope === "all" ? "on" : "") + '">전체 기간</button>'
+    +     '</div>'
+    +     '<span class="srch-hint" id="qHint">' + esc(qHintHtml_()) + '</span>'
+    +   '</div>'
+    + '</div>'
+    + '<div class="card fcard fade-up">'
     +   '<div class="m1">'
     +     menuBtn("전체", "전체", totals["전체"])
     +     menuBtn("민기", "민기 카드 종합", totals["민기"])
@@ -3308,18 +3685,64 @@ function renderList(){
           return '<button class="schip' + (state.sort===s.k?" on":"") + '" data-s="' + s.k + '">' + s.label + '</button>';
         }).join('')
     + '</div></div>'
-    + '</div>';
+    + '</div>'
+    + '<div id="listBody"></div>';
 
-  var crumb = state.filter === "전체"
-    ? "전체 내역"
-    : ownerMenu(state.filter) + (state.cardFilter !== "전체" ? " › " + state.cardFilter : "");
-  h += '<div class="list-sum"><span class="k">' + esc(crumb) + ' · ' + list.length + '건</span>'
-     + '<span class="v num">' + won(sumOf(list)) + '원</span></div>';
+  document.getElementById("screen-list").innerHTML = h;
+  bindSearch_();
+  renderListBody_();
+}
+
+function bindSearch_(){
+  var inp = document.getElementById("qInput");
+  if(!inp) return;
+  inp.oninput = function(){
+    state.q = this.value;
+    var x = document.getElementById("qClear");
+    if(x) x.classList.toggle("on", !!this.value);
+    var hint = document.getElementById("qHint");
+    if(hint) hint.textContent = qHintHtml_();
+    renderListBody_();
+  };
+  inp.onkeydown = function(e){ if(e.key === "Enter"){ try{ this.blur(); }catch(err){} } };
+}
+
+function renderListBody_(){
+  var host = document.getElementById("listBody");
+  if(!host) return;
+  var q = String(state.q || "").trim();
+  var pool = qPool_(state.qScope);
+  function narrow(arr){
+    var out = arr;
+    if(state.filter !== "전체") out = out.filter(function(t){ return cardOwner(t) === state.filter; });
+    if(state.cardFilter !== "전체") out = out.filter(function(t){ return cardOfTx(t).name === state.cardFilter; });
+    return out;
+  }
+  var list = narrow(pool);
+  if(q) list = list.filter(function(t){ return txMatch_(t, q); });
+  var sorted = sortTx(list);
+  var filtered = (state.filter !== "전체" || state.cardFilter !== "전체");
+  var crumb = q ? "‘" + q + "’ 검색"
+    : (state.filter === "전체" ? "전체 내역"
+       : ownerMenu(state.filter) + (state.cardFilter !== "전체" ? " › " + state.cardFilter : ""));
+  var scopeTxt = state.qScope === "all" ? "전체 기간" : "이번 달";
+
+  var h = '<div class="list-sum"><span class="k">' + esc(crumb) + ' · ' + list.length + '건'
+        + (q ? ' <span style="color:#B0B8C1">· ' + scopeTxt + '</span>' : '') + '</span>'
+        + '<span class="v num">' + won(sumOf(list)) + '원</span></div>';
 
   if(!sorted.length){
-    h += '<div class="card"><div class="empty">'
-       + (filtered ? "조건에 맞는 내역이 없어요.<br>위 메뉴에서 다른 카드를 골라 보세요." : "내역이 없어요.<br>입력 탭에서 추가해 보세요.")
-       + '</div></div>';
+    if(q){
+      h += '<div class="card"><div class="empty">‘' + esc(q) + '’에 맞는 내역이 없어요.<br>다른 말로 찾아보거나 범위를 바꿔 보세요.</div></div>';
+      if(state.qScope !== "all"){
+        var allHit = narrow(qPool_("all")).filter(function(t){ return txMatch_(t, q); }).length;
+        if(allHit) h += '<button class="qmore" data-qs="all">전체 기간에서 ' + allHit + '건 찾기</button>';
+      }
+    } else {
+      h += '<div class="card"><div class="empty">'
+         + (filtered ? "조건에 맞는 내역이 없어요.<br>위 메뉴에서 다른 카드를 골라 보세요." : "내역이 없어요.<br>입력 탭에서 추가해 보세요.")
+         + '</div></div>';
+    }
   } else if(state.sort === "card"){
     var cur = null;
     sorted.forEach(function(t){
@@ -3330,7 +3753,7 @@ function renderList(){
         h += '<div class="day-head"><span class="cd"><span class="cdot" style="background:' + cardColor(c) + '"></span>'
            + esc(c.name) + ' · ' + part.length + '건</span><span class="d-sum num">' + won(sumOf(part)) + '원</span></div>';
       }
-      h += '<div class="tx-row">' + txItem(t, false) + '</div>';
+      h += '<div class="tx-row">' + txItem(t, false, false, q) + '</div>';
     });
   } else if(state.sort === "date_desc" || state.sort === "date_asc"){
     var lastDay = null;
@@ -3340,15 +3763,15 @@ function renderList(){
         var daySum = sumOf(list.filter(function(x){ return x.date === t.date; }));
         h += '<div class="day-head"><span>' + dayLabel(t.date) + '</span><span class="d-sum num">' + won(daySum) + '원</span></div>';
       }
-      h += '<div class="tx-row">' + txItem(t, state.cardFilter === "전체") + '</div>';
+      h += '<div class="tx-row">' + txItem(t, state.cardFilter === "전체", false, q) + '</div>';
     });
   } else {
     h += '<div class="day-head"><span>' + (state.sort === "amt_desc" ? "금액 높은 순" : "금액 낮은 순") + '</span>'
        + '<span class="d-sum num">' + list.length + '건</span></div>';
-    sorted.forEach(function(t){ h += '<div class="tx-row">' + txItem(t, state.cardFilter === "전체") + '</div>'; });
+    sorted.forEach(function(t){ h += '<div class="tx-row">' + txItem(t, state.cardFilter === "전체", false, q) + '</div>'; });
   }
 
-  document.getElementById("screen-list").innerHTML = h;
+  host.innerHTML = h;
 }
 
 function bindList(){
@@ -3361,6 +3784,32 @@ function bindList(){
     }
     if(li && !e.target.closest("button")){ openTxSheet(li.getAttribute("data-tx")); return; }
     var b = e.target.closest("button"); if(!b) return;
+    if(b.id === "qClear"){
+      state.q = "";
+      var inp = document.getElementById("qInput");
+      if(inp){ inp.value = ""; }
+      var x = document.getElementById("qClear");
+      if(x) x.classList.remove("on");
+      var hint = document.getElementById("qHint");
+      if(hint) hint.textContent = qHintHtml_();
+      renderListBody_();
+      if(inp) inp.focus();
+      return;
+    }
+    if(b.hasAttribute("data-qs")){
+      var sc = b.getAttribute("data-qs");
+      if(sc === state.qScope) return;
+      state.qScope = sc;
+      var seg = document.getElementById("qSeg");
+      if(seg){
+        var sb = seg.querySelectorAll("button");
+        for(var i=0;i<sb.length;i++) sb[i].classList.toggle("on", sb[i].getAttribute("data-qs") === sc);
+      }
+      var hn = document.getElementById("qHint");
+      if(hn) hn.textContent = qHintHtml_();
+      renderListBody_();
+      return;
+    }
     if(b.hasAttribute("data-f")){
       var nf = b.getAttribute("data-f");
       if(nf === state.filter && state.cardFilter === "전체") return;
@@ -3811,6 +4260,95 @@ function persistCards(next, msg){
   }).withFailureHandler(function(err){
     toast("카드 저장 실패: " + (err && err.message ? err.message : "다시 시도해 주세요"));
   }).saveCards(state.cards);
+}
+
+/* ── 카드 결제일 설정 시트 ──
+   카드 탭의 청구 예정 줄을 누르면 열립니다. 결제 방식(신용·체크)과 결제일을 고르면
+   그 기기에 저장되고(localStorage) 청구 예정액이 바로 다시 계산됩니다. */
+var billEdit = null;
+
+function openBillSheet(name){
+  var c = findCard(name);
+  if(!c){ toast("카드를 찾지 못했어요"); return; }
+  var cfg = billCfgOf_(c);
+  billEdit = {
+    name: c.name,
+    owner: c.owner || "공동",
+    mode: (cfg.mode === "debit" || looksDebitCard_(c)) ? "debit" : "credit",
+    day: cfg.day
+  };
+  renderBillSheet();
+  var pn = document.getElementById("sheetPanel");
+  if(pn) pn.scrollTop = 0;
+  openSheetEl();
+}
+
+function renderBillSheet(){
+  var panel = document.getElementById("sheetPanel");
+  if(!panel || !billEdit) return;
+  var keep = panel.scrollTop || 0;
+  var e = billEdit;
+  var h = '<div class="grab"></div>'
+    + '<h3 class="ed-ttl">카드 결제 정보</h3>'
+    + '<div class="ed-sub">' + esc(e.name) + ' · ' + esc(e.owner) + '<br>결제일을 정하면 그 결제일에 나갈 금액을 이용기간으로 계산해 보여 드립니다.</div>'
+    + '<div class="ed-lab">결제 방식</div>'
+    + '<div class="seg" id="billMode">'
+    +   '<button data-bm="credit" class="' + (e.mode === "credit" ? "on" : "") + '">신용카드</button>'
+    +   '<button data-bm="debit" class="' + (e.mode === "debit" ? "on" : "") + '">체크·선불</button>'
+    + '</div>';
+
+  if(e.mode === "credit"){
+    var days = [];
+    for(var i = 1; i <= 28; i++) days.push(i);
+    h += '<div class="ed-lab">결제일</div><div class="bill-days" id="billDays">'
+      +    days.map(function(d){
+             return '<button class="bill-day' + (e.day === d ? " on" : "") + '" data-bd="' + d + '">' + d + '</button>';
+           }).join('')
+      +    '<button class="bill-day' + (e.day === 0 ? " on" : "") + '" data-bd="0">말일</button>'
+      +    '<button class="bill-day dim' + (e.day === null || e.day === undefined ? " on" : "") + '" data-bd="none" style="grid-column:span 6">아직 모름</button>'
+      +  '</div>'
+      +  '<div class="note" style="text-align:left;margin:13px 2px 0">결제일 다음 날부터 다음 결제일까지 쓴 금액이 그 결제일에 청구된다고 보고 계산해요.<br>카드사 앱의 이용기간과 다르면 결제일만 맞춰 주세요.</div>';
+  } else {
+    h += '<div class="note" style="text-align:left;margin:8px 2px 0">체크·선불 카드는 쓴 즉시 통장에서 나가요.<br>이번 달 사용액을 그대로 보여 드립니다.</div>';
+  }
+
+  h += '<div class="note" style="margin-top:12px">결제일 설정은 이 기기에만 저장돼요.<br>다른 기기·앱에서는 각자 한 번만 정해 주세요.</div>'
+    + '<div class="ed-btns"><button class="ed-cancel" id="billCancel">취소</button>'
+    +   '<button class="save" id="billSave">저장하기</button></div>';
+
+  panel.innerHTML = h;
+  panel.classList.add("ed-panel");
+  panel.scrollTop = keep;
+
+  panel.onclick = function(ev){
+    var b = ev.target.closest("button"); if(!b) return;
+    if(b.id === "billCancel"){ closeSheet(); return; }
+    if(b.id === "billSave"){ saveBillEdit_(); return; }
+    var bm = b.getAttribute("data-bm");
+    if(bm){
+      if(bm === billEdit.mode) return;
+      billEdit.mode = bm;
+      renderBillSheet();
+      return;
+    }
+    var bd = b.getAttribute("data-bd");
+    if(bd !== null){
+      billEdit.day = (bd === "none" ? null : Number(bd));
+      renderBillSheet();
+    }
+  };
+}
+
+function saveBillEdit_(){
+  var e = billEdit;
+  if(!e){ closeSheet(); return; }
+  var st = billStoreLoad_();
+  st[e.name] = { mode: e.mode, day: (e.mode === "debit" ? null : (typeof e.day === "number" ? e.day : null)) };
+  billStoreSave_();
+  closeSheet();
+  toast(e.mode === "debit" ? "체크·선불로 저장했어요" : (typeof e.day === "number" ? "결제일을 저장했어요" : "결제일을 지웠어요"));
+  renderCards();
+  renderSummary();
 }
 
 /* ── 카테고리 · 카테고리 그룹 관리 ── */
