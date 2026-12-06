@@ -616,9 +616,9 @@
   .calcell .dchips,.wcell .dchips{display:flex;flex-direction:column;gap:1.5px;min-width:0;}
   .dchip{display:block;max-width:100%;border-radius:3px;padding:1px 3px;font-size:8.5px;font-weight:700;
     letter-spacing:-.03em;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-  /* 지출·수입 금액 바: 칸 너비에 꽉 차게, 글자는 바의 정중앙에 (월간·주간 공통) */
-  .dchip.out,.dchip.in{display:flex;align-items:center;justify-content:center;width:100%;box-sizing:border-box;
-    padding:1px 2px;text-align:center;}
+  /* 지출·수입 금액 바: 칸 너비에 꽉 차게, 글자는 왼쪽부터 (월간·주간 공통) */
+  .dchip.out,.dchip.in{display:flex;align-items:center;justify-content:flex-start;width:100%;box-sizing:border-box;
+    padding:1px 3px 1px 4px;text-align:left;}
   .dchip.out{background:#FFF0E0;color:#D96B27;}
   .dchip.in{background:#E6F6EE;color:#0B6E4F;}
   /* 바 왼쪽 끝의 세로선 대신, 글자 앞에 바 안쪽에 들어가는 작은 네모 표시 */
