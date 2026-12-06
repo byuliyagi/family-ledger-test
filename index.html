@@ -619,11 +619,21 @@
   /* 지출·수입 금액 바: 칸 너비에 꽉 차게, 글자는 바의 정중앙에 (월간·주간 공통) */
   .dchip.out,.dchip.in{display:flex;align-items:center;justify-content:center;width:100%;box-sizing:border-box;
     padding:1px 2px;text-align:center;}
-  .dchip.out{background:#FFF0E0;color:#D96B27;border-left:2px solid #F59E56;}
-  .dchip.in{background:#E6F6EE;color:#0B6E4F;border-left:2px solid #35B37E;}
+  .dchip.out{background:#FFF0E0;color:#D96B27;}
+  .dchip.in{background:#E6F6EE;color:#0B6E4F;}
+  /* 바 왼쪽 끝의 세로선 대신, 글자 앞에 바 안쪽에 들어가는 작은 네모 표시 */
+  .dchip.out::before,.dchip.in::before{content:"";flex:0 0 4px;width:4px;height:4px;
+    border-radius:1px;margin-right:3px;}
+  .dchip.out::before{background:#F59E56;}
+  .dchip.in::before{background:#2E9E5B;}
   .dchip.sch{background:#F0EAFE;color:#5B3FB8;border-left:2px solid #8B6BE0;}
   .calcell .cdots{display:flex;gap:2px;margin-top:auto;justify-content:flex-end;height:4px;}
   .calcell .cdots i{display:block;width:4px;height:4px;border-radius:50%;}
+
+  /* 달력 3패널 캐러셀 — [이전 | 현재 | 다음] 트랙이 손가락을 실시간으로 따라 움직입니다 */
+  .cal-viewport{position:relative;overflow:hidden;background:#fff;}
+  .cal-track{display:flex;width:300%;transform:translate3d(-33.3333%,0,0);will-change:transform;}
+  .cal-panel{flex:0 0 33.3333%;width:33.3333%;min-width:0;background:#fff;align-self:flex-start;}
 
   /* 주간: 왼쪽 주차 번호 + 일~토 스트립 */
   .calwk{background:#fff;touch-action:pan-y;}
@@ -1789,9 +1799,9 @@ function calDots_(txs, incs){
     return '<i style="background:' + ownerDot_(o) + '"></i>';
   }).join("") + '</span>';
 }
-function monthCellHtml_(ds, dd, today){
+function monthCellHtml_(ds, dd, today, isCur){
   var txs = txOn_(ds), incs = incOn_(ds), schs = schedForDate_(ds), dw = dowOf_(ds);
-  var cls = "calcell" + (ds === state.calDate ? " sel" : "") + (ds === today ? " today" : "")
+  var cls = "calcell" + ((isCur !== false && ds === state.calDate) ? " sel" : "") + (ds === today ? " today" : "")
           + (dw === 0 ? " sun" : (dw === 6 ? " sat" : ""));
   return '<button class="' + cls + '" data-cd="' + ds + '" aria-label="' + dayLabel(ds) + '">'
     + '<span class="dct"><span class="wx">' + wxSvg_(ds) + '</span><span class="n">' + dd + '</span></span>'
@@ -1799,16 +1809,60 @@ function monthCellHtml_(ds, dd, today){
     + calDots_(txs, incs)
     + '</button>';
 }
-function weekCellHtml_(d, today){
+function weekCellHtml_(d, today, refMonth, isCur){
   var txs = txOn_(d), incs = incOn_(d), schs = schedForDate_(d), dw = dowOf_(d);
-  var cls = "wcell" + (d === state.calDate ? " sel" : "") + (d === today ? " today" : "")
+  var cls = "wcell" + ((isCur !== false && d === state.calDate) ? " sel" : "") + (d === today ? " today" : "")
           + (dw === 0 ? " sun" : (dw === 6 ? " sat" : ""))
-          + (monthOf(d) !== state.month ? " out" : "");
+          + (monthOf(d) !== (refMonth || state.month) ? " out" : "");
   return '<button class="' + cls + '" data-cd="' + d + '" aria-label="' + dayLabel(d) + '">'
     + '<span class="n">' + Number(d.slice(8, 10)) + '</span>'
     + '<span class="wx">' + wxSvg_(d) + '</span>'
     + calChips_(sumAmt_(txs), sumAmt_(incs), schs)
     + '</button>';
+}
+
+/* 3패널 캐러셀 — 왼쪽·가운데·오른쪽 칸에 놓일 달/주 상태 */
+function calPanelState_(mode, dir){
+  if(mode === "week"){
+    var weeks = weeksOfMonth_(state.month);
+    var idx = Math.min(Math.max(Number(state.weekIdx || 1), 1), weeks.length);
+    var next = idx + dir;
+    if(next < 1){
+      var pm = shiftMonth_(state.month, -1);
+      return { month: pm, weekIdx: weeksOfMonth_(pm).length };
+    }
+    if(next > weeks.length){
+      var nm = shiftMonth_(state.month, 1);
+      return { month: nm, weekIdx: 1 };
+    }
+    return { month: state.month, weekIdx: next };
+  }
+  return { month: shiftMonth_(state.month, dir), weekIdx: 1 };
+}
+
+/* 패널 한 칸의 달력(월간 격자 또는 주간 스트립) — 요일 머리는 패널 밖에 고정 */
+function calPanelHtml_(mode, month, weekIdx, today, isCur){
+  var i, h;
+  if(mode === "week"){
+    var weeks = weeksOfMonth_(month);
+    var wk = weeks[Math.min(Math.max(Number(weekIdx || 1), 1), weeks.length) - 1];
+    h = '<div class="calwk"><div class="wstrip"><div class="wnum">' + isoWeek_(wk.start) + '</div>';
+    for(i = 0; i < 7; i++) h += weekCellHtml_(addDays_(wk.start, i), today, month, isCur);
+    return h + '</div></div>';
+  }
+  var lead = dowOf_(month + "-01"), days = daysInMonth_(month), prevDim = daysInMonth_(shiftMonth_(month, -1));
+  h = '<div class="calgrid">';
+  for(i = 0; i < lead; i++){
+    h += '<span class="calcell adj"><span class="dct"><span class="wx"></span><span class="n">'
+       + (prevDim - lead + 1 + i) + '</span></span></span>';
+  }
+  for(i = 1; i <= days; i++) h += monthCellHtml_(month + "-" + pad2_(i), i, today, isCur);
+  var tail = (7 - ((lead + days) % 7)) % 7;
+  for(i = 0; i < tail; i++){
+    h += '<span class="calcell adj"><span class="dct"><span class="wx"></span><span class="n">'
+       + (i + 1) + '</span></span></span>';
+  }
+  return h + '</div>';
 }
 
 function renderCalendar(){
@@ -1846,44 +1900,36 @@ function renderCalendar(){
     + '</div>'
     + '</section>';
 
-  if(mode === "week"){
-    h += '<div class="calwk">'
-      + '<div class="calwd wk8"><span></span>' + DOWS.map(function(w, i){
-          return '<span class="' + (i === 0 ? "sun" : (i === 6 ? "sat" : "")) + '">' + w + '</span>';
-        }).join('') + '</div>'
-      + '<div class="wstrip"><div class="wnum">' + isoWeek_(week.start) + '</div>';
-    for(var i = 0; i < 7; i++) h += weekCellHtml_(addDays_(week.start, i), today);
-    h += '</div></div>';
-  } else {
-    var lead = dowOf_(m + "-01"), days = daysInMonth_(m);
-    h += '<div class="calwd">' + DOWS.map(function(w, i){
-      return '<span class="' + (i === 0 ? "sun" : (i === 6 ? "sat" : "")) + '">' + w + '</span>';
-    }).join('') + '</div>'
-      + '<div class="calgrid">';
-    var prevDim = daysInMonth_(shiftMonth_(m, -1));
-    for(var b = 0; b < lead; b++){
-      h += '<span class="calcell adj"><span class="dct"><span class="wx"></span><span class="n">'
-         + (prevDim - lead + 1 + b) + '</span></span></span>';
-    }
-    for(var dd = 1; dd <= days; dd++) h += monthCellHtml_(m + "-" + pad2_(dd), dd, today);
-    var tail = (7 - ((lead + days) % 7)) % 7;
-    for(var t = 0; t < tail; t++){
-      h += '<span class="calcell adj"><span class="dct"><span class="wx"></span><span class="n">'
-         + (t + 1) + '</span></span></span>';
-    }
-    h += '</div>';
-  }
+  /* 요일 머리는 패널 밖에 고정하고, 아래 3패널 트랙만 좌우로 움직입니다. */
+  var dowHead = DOWS.map(function(w, i){
+    return '<span class="' + (i === 0 ? "sun" : (i === 6 ? "sat" : "")) + '">' + w + '</span>';
+  }).join('');
+  h += (mode === "week" ? '<div class="calwd wk8"><span></span>' + dowHead + '</div>'
+                        : '<div class="calwd">' + dowHead + '</div>')
+    + '<div class="cal-viewport"><div class="cal-track">'
+    + [-1, 0, 1].map(function(dir){
+        var ps = calPanelState_(mode, dir);
+        return '<div class="cal-panel" data-cdir="' + dir + '">'
+             + calPanelHtml_(mode, ps.month, ps.weekIdx, today, dir === 0) + '</div>';
+      }).join('')
+    + '</div></div>';
 
   h += calDetailHtml_();
+  calCar = null;                      // 화면을 다시 그리기 전에 진행 중인 드래그는 버립니다
   root.innerHTML = h;
   root.onclick = onCalendarClick_;
   bindCalSwipe_(root);
+  calFitViewport_();                  // 가운데 패널 높이에 뷰포트 높이를 맞춤
 }
 
-/* ── 달력 좌우 스와이프 — 왼쪽으로 밀면 다음 달/주, 오른쪽으로 밀면 이전 달/주 ── */
-var CAL_SWIPE_MIN = 45;     // 이만큼 밀면 실행
-var CAL_SWIPE_RATIO = 1.4;  // 세로 스크롤과 구분
-var calSwipe = null, calSwipeGuard = 0;
+/* ── 달력 좌우 스와이프 — [이전 | 현재 | 다음] 트랙이 손가락을 실시간으로 따라갑니다 ──
+   끄는 동안에는 transition 없이 손가락 이동거리만큼 translate3d,
+   떼면 가운데(또는 넘어갈 이웃)로 부드럽게 스냅한 뒤 실제 달/주를 바꿉니다. */
+var CAL_SNAP_RATIO = 0.22;   // 뷰포트 너비의 22% 이상 밀면 넘어감
+var CAL_FLICK_V = 0.45;      // px/ms — 짧게 튕겨도 넘어감
+var CAL_TAP_SLOP = 8;        // 이보다 적게 움직였으면 탭
+var CAL_EASE = "transform .24s cubic-bezier(.22,1,.36,1)";
+var calCar = null, calCarClick = 0, calSwipeGuard = 0;
 
 /* 격자·주간 스트립 안에서 시작한 터치만 달력 이동으로 봅니다(내역 목록 스크롤은 그대로). */
 function calSwipeSurface_(el){
@@ -1895,40 +1941,125 @@ function calSwipeSurface_(el){
   return surf;
 }
 
+function calParts_(){
+  var root = document.getElementById("screen-calendar");
+  if(!root || root.style.display === "none") return null;
+  var vp = root.querySelector(".cal-viewport"), tr = root.querySelector(".cal-track");
+  return (vp && tr) ? { root: root, vp: vp, tr: tr } : null;
+}
+
+/* 지금 트랙이 놓여 있는 x(px) — 애니메이션 중이면 그 순간 값 */
+function calTrackX_(tr){
+  var m = "";
+  try{ m = window.getComputedStyle(tr).transform || ""; }catch(e){ return 0; }
+  if(!m || m === "none") return 0;
+  var v = m.replace(/^matrix3d\(|^matrix\(|\)$/g, "").split(",");
+  var x = parseFloat(m.indexOf("matrix3d") === 0 ? v[12] : v[4]);
+  return isNaN(x) ? 0 : x;
+}
+
+function calMoveTrack_(tr, x, anim){
+  if(!tr) return;
+  tr.style.transition = anim ? CAL_EASE : "none";
+  tr.style.transform = "translate3d(" + (Math.round(x * 100) / 100) + "px,0,0)";
+}
+
+function calReduced_(){
+  try{ return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches); }catch(e){ return false; }
+}
+
+/* 가운데 패널 높이에 뷰포트 높이를 맞춥니다(이웃 달이 짤리지 않게). refit 이면 폭 변경에 맞춰 위치도 초기화. */
+function calFitViewport_(refit){
+  var p = calParts_();
+  if(!p) return;
+  var mid = p.vp.querySelector('.cal-panel[data-cdir="0"]');
+  if(mid && mid.offsetHeight > 0) p.vp.style.height = mid.offsetHeight + "px";
+  if(refit && !calCar){ p.tr.style.transition = "none"; p.tr.style.transform = ""; }
+}
+
 function bindCalSwipe_(root){
   if(root.__calSwipeBound) return;
   root.__calSwipeBound = true;
 
   root.addEventListener("touchstart", function(e){
-    if(e.touches.length !== 1 || !calSwipeSurface_(e.target)){ calSwipe = null; return; }
+    if(e.touches.length !== 1){ calCar = null; return; }
+    var p = calParts_();
+    if(!p || !calSwipeSurface_(e.target)){ calCar = null; return; }
     var t = e.touches[0];
-    calSwipe = { x0: t.clientX, y0: t.clientY, dx: 0, dy: 0, axis: "", id: t.identifier };
+    calCar = { id: t.identifier, x0: t.clientX, y0: t.clientY, dx: 0, dy: 0, axis: "",
+               startX: 0, vp: p.vp, tr: p.tr, tLast: Date.now(), xLast: t.clientX, vel: 0 };
   }, { passive: true });
 
   root.addEventListener("touchmove", function(e){
-    if(!calSwipe) return;
+    var s = calCar;
+    if(!s) return;
     var t = null;
     for(var i = 0; i < e.touches.length; i++){
-      if(e.touches[i].identifier === calSwipe.id){ t = e.touches[i]; break; }
+      if(e.touches[i].identifier === s.id){ t = e.touches[i]; break; }
     }
     if(!t) return;
-    calSwipe.dx = t.clientX - calSwipe.x0;
-    calSwipe.dy = t.clientY - calSwipe.y0;
-    if(!calSwipe.axis && (Math.abs(calSwipe.dx) > 6 || Math.abs(calSwipe.dy) > 6)){
-      calSwipe.axis = (Math.abs(calSwipe.dx) > Math.abs(calSwipe.dy)) ? "x" : "y";
+    s.dx = t.clientX - s.x0;
+    s.dy = t.clientY - s.y0;
+    if(!s.axis){
+      if(Math.abs(s.dy) > CAL_TAP_SLOP && Math.abs(s.dy) >= Math.abs(s.dx)){ s.axis = "y"; return; }
+      if(Math.abs(s.dx) > CAL_TAP_SLOP && Math.abs(s.dx) > Math.abs(s.dy)) s.axis = "x";
     }
-  }, { passive: true });
+    if(s.axis !== "x") return;                        // 세로 스크롤은 건드리지 않음
+    if(e.cancelable) e.preventDefault();               // iOS 기본 제스처와 충돌 방지
+    if(!s.startX) s.startX = calTrackX_(s.tr);         // 애니메이션 중이면 그 자리에서 붙잡기
+    var now = Date.now(), ddt = now - s.tLast;
+    if(ddt > 0){
+      var iv = (t.clientX - s.xLast) / ddt;            // 직전 이동 속도(px/ms)
+      s.vel = s.vel ? (s.vel * 0.6 + iv * 0.4) : iv;
+      s.tLast = now; s.xLast = t.clientX;
+    }
+    calMoveTrack_(s.tr, s.startX + s.dx, false);       // 손가락 이동거리만큼 실시간으로
+  }, { passive: false });
 
-  root.addEventListener("touchend", function(){
-    var s = calSwipe; calSwipe = null;
-    if(!s || s.axis !== "x") return;
-    if(Math.abs(s.dx) < CAL_SWIPE_MIN) return;                          // 너무 짧음
-    if(Math.abs(s.dx) <= Math.abs(s.dy) * CAL_SWIPE_RATIO) return;     // 세로 스크롤
-    calSwipeGuard = Date.now();
-    shiftCal_(s.dx < 0 ? 1 : -1);                                      // 왼쪽=다음, 오른쪽=이전
-  });
+  root.addEventListener("touchend", function(){ calEndCar_(false); });
+  root.addEventListener("touchcancel", function(){ calEndCar_(true); });
 
-  root.addEventListener("touchcancel", function(){ calSwipe = null; });
+  /* 드래그로 끝난 터치는 날짜 탭(클릭)으로 새지 않게 막습니다. */
+  root.addEventListener("click", function(e){
+    if(!calCarClick) return;
+    calCarClick = 0;
+    e.preventDefault();
+    e.stopPropagation();
+  }, true);
+
+  window.addEventListener("resize", function(){ calFitViewport_(true); });
+}
+
+/* 손을 뗐을 때 — 기준을 넘으면 이웃 패널까지, 아니면 제자리로 스냅 */
+function calEndCar_(cancel){
+  var s = calCar; calCar = null;
+  if(!s || s.axis !== "x") return;
+  var w = s.vp.clientWidth || 1;
+  var dx = s.dx;
+  var v = (Date.now() - s.tLast > 90) ? 0 : s.vel;   // 중간에 멈췄다 떼면 속도 0
+  if(!cancel && Math.abs(dx) < CAL_TAP_SLOP && Math.abs(v) < 0.25) return;   // 그냥 탭
+  calCarClick = 1;
+  calSwipeGuard = Date.now();
+  setTimeout(function(){ calCarClick = 0; }, 700);
+
+  var base = -w;
+  var toward = Math.abs(dx) >= CAL_TAP_SLOP ? (dx < 0 ? 1 : -1) : (v < 0 ? 1 : -1);
+  var far = !cancel && (Math.abs(dx) >= w * CAL_SNAP_RATIO || Math.abs(v) >= CAL_FLICK_V);
+  if(!far || calReduced_()){                            // 제자리 복귀(또는 모션 줄이기)
+    if(!far){ calMoveTrack_(s.tr, base, true); return; }
+    shiftCal_(toward);
+    return;
+  }
+  calMoveTrack_(s.tr, toward > 0 ? base - w : base + w, true);
+  var done = false;
+  function fin(){
+    if(done) return; done = true;
+    try{ s.tr.removeEventListener("transitionend", onEnd); }catch(e){}
+    shiftCal_(toward);
+  }
+  function onEnd(ev){ if(ev.target === s.tr && ev.propertyName === "transform") fin(); }
+  s.tr.addEventListener("transitionend", onEnd);
+  setTimeout(fin, 520);                                // transitionend 를 놓쳐도 마저 넘어감
 }
 
 /* 달력 아래 내역 — 선택한 날이 없으면 그 달/그 주 전체를 최근 날짜부터 */
