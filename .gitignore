@@ -7,3 +7,5 @@ verify_live.py
 verify_calendar_live.py
 verify_ui_1206.py
 verify_swipe_live.py
+verify_leftalign_*.py
+probe_*.py
