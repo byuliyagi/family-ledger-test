@@ -55,7 +55,7 @@
   .t-et{--acc:#EA580C;--acc-ink:#9A3412;--acc-bg:#FFF7ED;--acc-bg2:#FFEDD5;--acc-line:#FED7AA;}
 
   /* ── 상단 ── */
-  .hdr{position:sticky;top:0;z-index:30;padding:calc(env(safe-area-inset-top) + 10px) 20px 10px;
+  .hdr{position:sticky;top:0;z-index:30;padding:calc(env(safe-area-inset-top) + 10px) 16px 10px;
     background:rgba(244,246,249,.84);backdrop-filter:saturate(160%) blur(16px);-webkit-backdrop-filter:saturate(160%) blur(16px);}
   .hdr-in{display:flex;align-items:center;justify-content:space-between;gap:10px;}
   .hdr-left{min-width:0;flex:1 1 auto;}
@@ -85,7 +85,24 @@
     box-shadow:0 2px 8px rgba(15,23,42,.05);font-size:13px;font-weight:600;color:var(--ink2);letter-spacing:-.01em;}
   .month-pill .chev{width:15px;height:15px;color:var(--sub2);flex:0 0 auto;}
   body[data-tab="add"] .month-pill{display:none;}
+  /* 좁은 화면(390px 등)에서 월 표시·업데이트 버튼과 나란히 서면 부제가 잘리므로, 그때는 부제를 접습니다. */
+  @media (max-width: 433px){
+    .hdr-sub{display:none;}
+    .hdr-title{margin-top:0;}
+  }
   .preview-chip{font-size:10px;font-weight:700;color:#6B7684;background:#E9ECF1;border-radius:999px;padding:4px 8px;letter-spacing:-.01em;}
+  /* 상단 작은 카드 업데이트 — 월 표시 바로 왼쪽(달력 탭에서는 정기 일정 옆) */
+  .cupd-pill{display:none;align-items:center;gap:4px;flex:0 0 auto;background:#fff;border-radius:999px;
+    padding:6px 8px 6px 7px;box-shadow:0 2px 8px rgba(15,23,42,.05);
+    font-size:11px;font-weight:800;color:#1E40AF;letter-spacing:-.02em;white-space:nowrap;}
+  .cupd-pill:active{background:#F2F4F6;}
+  .cupd-pill svg{width:12px;height:12px;flex:0 0 12px;color:#2B5CE6;}
+  body[data-tab="calendar"] .cupd-pill,
+  body[data-tab="summary"] .cupd-pill,
+  body[data-tab="list"] .cupd-pill,
+  body[data-tab="cards"] .cupd-pill{display:inline-flex;}
+  .cupd-pill.pending{background:#FFF7ED;color:#C2410C;box-shadow:inset 0 0 0 1px #FED7AA;}
+  .cupd-pill.pending svg{color:#F97316;}
 
   main{padding:8px 16px 4px;}
   .grid{display:flex;flex-direction:column;gap:18px;}
@@ -518,21 +535,6 @@
   .ed-cancel:active{transform:scale(.985);}
 
   /* ── 카드 업데이트 요청 ── */
-  .upd-card{padding:0;overflow:hidden;}
-  .upd-row{display:flex;align-items:center;gap:11px;width:100%;padding:14px 15px;text-align:left;}
-  .upd-row:active{background:#F7F8FA;}
-  .upd-ico{flex:0 0 auto;width:38px;height:38px;border-radius:12px;display:flex;align-items:center;justify-content:center;
-    background:#EEF2FF;color:#1E40AF;}
-  .upd-ico svg{width:20px;height:20px;}
-  .upd-mid{flex:1 1 auto;min-width:0;}
-  .upd-t{display:block;font-size:13.5px;font-weight:800;letter-spacing:-.03em;color:var(--ink);}
-  .upd-s{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
-    margin-top:2px;font-size:11px;font-weight:600;color:var(--sub);letter-spacing:-.01em;line-height:1.42;}
-  .upd-cta{flex:0 0 auto;display:inline-flex;align-items:center;background:#1E40AF;color:#fff;
-    border-radius:999px;padding:8px 12px;font-size:11.5px;font-weight:800;letter-spacing:-.02em;white-space:nowrap;}
-  .upd-row.pending .upd-ico{background:#FFF7ED;color:#C2410C;}
-  .upd-row.pending .upd-cta{background:#FFF7ED;color:#C2410C;box-shadow:inset 0 0 0 1px #FED7AA;}
-  .upd-row.done .upd-cta{background:#EEF2FF;color:#1E40AF;box-shadow:inset 0 0 0 1px #C7D2FE;}
   .upd-dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:#EA580C;margin-right:5px;
     vertical-align:1px;animation:updPulse 1.6s ease-in-out infinite;}
   @keyframes updPulse{0%,100%{opacity:1}50%{opacity:.25}}
@@ -864,6 +866,10 @@
         <div class="hdr-title" id="hdrTitle">우리집 가계부</div>
       </div>
       <div class="hdr-right">
+        <button class="cupd-pill" id="cardUpd" data-cardupd="1" aria-label="카드 사용 내역 업데이트">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.2 11.4A8.4 8.4 0 0 0 6.1 6.3L4 8.4"/><path d="M3.8 4.2v4.2H8"/><path d="M3.8 12.6a8.4 8.4 0 0 0 14.1 5.1l2.1-2.1"/><path d="M20.2 19.8v-4.2H16"/></svg>
+          <span class="cupd-t">업데이트</span>
+        </button>
         <button class="sched-pill" id="schedPill" aria-label="정기 일정 관리">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3.6" y="5.2" width="16.8" height="14.6" rx="2.6"/><path d="M8 3.4v3.6M16 3.4v3.6M3.6 10h16.8"/><path d="m8.6 14.6 2.2 2.2 4.2-4.2"/></svg>
           <span>정기 일정</span>
@@ -2771,9 +2777,7 @@ function renderCards(){
   var bills = billRows_();
   var billMap = {};
   bills.rows.forEach(function(r){ billMap[r.name] = r; });
-  // 카드 수동 업데이트 — 요약 탭과 같은 요청·상태 표시를 카드 탭 맨 위에도 둡니다.
   var h = billSummaryHtml(bills)
-    + cardUpdateHtml()
     + '<section class="block fade-up">'
     +   '<div class="block-head"><h2>이번 달 카드 사용</h2><span class="head-right">'
     +     '<span class="side num">' + monthTitle(state.month) + ' · ' + won(a.total) + '원</span>'
@@ -2858,8 +2862,6 @@ function renderSummary(){
   // 지난달 같은 기간과 비교 — 이번 달 1일~오늘 vs 지난달 1일~같은 날짜
   h += compareHtml_(m);
 
-  // 카드 업데이트 요청 — 요약 카드 바로 아래, 한눈에 보이고 누르기 쉬운 자리
-  h += cardUpdateHtml();
 
   if(a.total === 0 && inc === 0){
     h += '<section class="card fade-up">'
@@ -4584,7 +4586,6 @@ function addCatFromForm(){
 /* ── 카드 업데이트 요청 ────────────────────────────────────
    앱의 '카드 업데이트' 버튼 → 바텀시트에서 민기/혜민 선택 → requestCardUpdate()
    서버는 시트 '업데이트요청'에 pending 한 건만 남기고, 이미 있으면 그 요청을 돌려줍니다. */
-var UPD_ICO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.2 11.4A8.4 8.4 0 0 0 6.1 6.3L4 8.4"/><path d="M3.8 4.2v4.2H8"/><path d="M3.8 12.6a8.4 8.4 0 0 0 14.1 5.1l2.1-2.1"/><path d="M20.2 19.8v-4.2H16"/></svg>';
 var UPD_STATUS = { pending:"대기 중", processing:"처리 중", done:"완료", failed:"실패" };
 
 function cardUpdateMeta(){
@@ -4605,26 +4606,17 @@ function nowStamp_(){
   return n.getFullYear() + "-" + p(n.getMonth()+1) + "-" + p(n.getDate()) + " "
        + p(n.getHours()) + ":" + p(n.getMinutes()) + ":" + p(n.getSeconds());
 }
-function cardUpdateHtml(){
+/* 헤더의 작은 알약 — 요약·내역·카드·달력 탭에서 같은 요청과 상태를 보여 줍니다.
+   누르면 기존 업데이트 시트(openCardUpdateSheet)가 그대로 열립니다. */
+function syncCardUpdPill(){
+  var el = document.getElementById("cardUpd");
+  if(!el) return;
   var m = cardUpdateMeta();
-  var sub;
-  if(m.pending){
-    sub = "요청 접수됨 · " + shortWhen_(m.req.requestedAt) + (m.req.requester ? " " + m.req.requester : "") + " · 곧 안내가 갑니다";
-  } else if(m.done){
-    sub = "최근 업데이트 " + shortWhen_(m.req.processedAt || m.req.requestedAt) + " 완료";
-  } else if(m.req && (m.req.requestedAt || m.status)){
-    sub = "최근 요청 " + shortWhen_(m.req.requestedAt) + (m.label ? " · " + m.label : "");
-  } else {
-    sub = "카드사 새 내역을 확인해 가계부에 채워 드려요 · 최대 5분";
-  }
-  var cta = m.pending ? '<span class="upd-dot"></span>요청 대기 중' : '카드 업데이트';
-  return '<section class="card upd-card fade-up">'
-    +    '<button class="upd-row' + (m.pending ? ' pending' : '') + (m.done ? ' done' : '') + '" data-cardupd="1">'
-    +      '<span class="upd-ico">' + UPD_ICO + '</span>'
-    +      '<span class="upd-mid"><span class="upd-t">카드 사용 내역</span><span class="upd-s">' + esc(sub) + '</span></span>'
-    +      '<span class="upd-cta">' + cta + '</span>'
-    +    '</button>'
-    +  '</section>';
+  el.classList.toggle("pending", !!m.pending);
+  var t = el.querySelector(".cupd-t");
+  if(t) t.textContent = m.pending ? "대기 중" : "업데이트";
+  el.setAttribute("aria-label", m.pending ? "카드 업데이트 요청 대기 중"
+    : (m.done ? "카드 사용 내역 업데이트 · 최근 완료" : "카드 사용 내역 업데이트"));
 }
 
 function openCardUpdateSheet(){
@@ -5140,6 +5132,7 @@ function switchTab(tab, opts){
 function renderAll(){
   document.getElementById("monthLabel").textContent = monthTitle(state.month);
   renderCalendar(); renderSummary(); renderAdd(); renderList(); renderCards(); renderCategory();
+  syncCardUpdPill();
 }
 
 function applyData(d, opts){
@@ -5289,6 +5282,8 @@ function boot(){
   document.getElementById("monthPill").onclick = openMonthSheet;
   var sp = document.getElementById("schedPill");
   if(sp) sp.onclick = openSchedSheet;
+  var cu = document.getElementById("cardUpd");
+  if(cu) cu.onclick = openCardUpdateSheet;
   document.getElementById("sheet").addEventListener("click", function(e){
     if(e.target.getAttribute("data-close")) closeSheet();
   });
