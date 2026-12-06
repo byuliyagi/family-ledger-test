@@ -616,7 +616,10 @@
   .calcell .dchips,.wcell .dchips{display:flex;flex-direction:column;gap:1.5px;min-width:0;}
   .dchip{display:block;max-width:100%;border-radius:3px;padding:1px 3px;font-size:8.5px;font-weight:700;
     letter-spacing:-.03em;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-  .dchip.out{background:#FFEDEB;color:#B33122;border-left:2px solid #E5726B;}
+  /* 지출·수입 금액 바: 칸 너비에 꽉 차게, 글자는 바의 정중앙에 (월간·주간 공통) */
+  .dchip.out,.dchip.in{display:flex;align-items:center;justify-content:center;width:100%;box-sizing:border-box;
+    padding:1px 2px;text-align:center;}
+  .dchip.out{background:#FFF0E0;color:#D96B27;border-left:2px solid #F59E56;}
   .dchip.in{background:#E6F6EE;color:#0B6E4F;border-left:2px solid #35B37E;}
   .dchip.sch{background:#F0EAFE;color:#5B3FB8;border-left:2px solid #8B6BE0;}
   .calcell .cdots{display:flex;gap:2px;margin-top:auto;justify-content:flex-end;height:4px;}
@@ -2334,7 +2337,9 @@ function renderCards(){
   var root = document.getElementById("screen-cards");
   if(!root) return;
   var a = aggregate(txOf(state.month));
-  var h = '<section class="block fade-up">'
+  // 카드 수동 업데이트 — 요약 탭과 같은 요청·상태 표시를 카드 탭 맨 위에도 둡니다.
+  var h = cardUpdateHtml()
+    + '<section class="block fade-up">'
     +   '<div class="block-head"><h2>이번 달 카드 사용</h2><span class="head-right">'
     +     '<span class="side num">' + monthTitle(state.month) + ' · ' + won(a.total) + '원</span>'
     +     '<button class="link" data-manage="1">카드 관리</button></span></div>';
@@ -2353,6 +2358,7 @@ function renderCards(){
   root.innerHTML = h;
   root.onclick = function(e){
     var b = e.target.closest("button"); if(!b) return;
+    if(b.hasAttribute("data-cardupd")){ openCardUpdateSheet(); return; }
     if(b.hasAttribute("data-manage")){ openCardSheet(); return; }
     var own = b.getAttribute("data-own");
     if(own){
