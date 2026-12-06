@@ -662,7 +662,8 @@
   .cal-det-head .sc{margin-top:3px;font-size:11px;font-weight:600;color:#8B95A1;letter-spacing:-.01em;}
   .cal-det-head .sc b{font-weight:800;}
   .cal-det-head .sc b.neg{color:#B33122;}
-  .cal-det-head .sc b.pos{color:#0E7A5F;}
+  /* 달력 하단 수입 총액은 달력 수입 바(.dchip.in)와 같은 푸른색 계열로 */
+  .cal-det-head .sc b.pos{color:#1D63B8;}
   .cal-det-head .allbtn{flex:0 0 auto;margin-top:1px;background:#F2F4F6;border-radius:999px;padding:6px 10px;
     font-size:10.5px;font-weight:800;color:#4E5968;letter-spacing:-.02em;white-space:nowrap;}
   .cal-det-head .allbtn:active{background:#E7EAEE;}
@@ -670,7 +671,11 @@
   .cal-det .day-head{margin:12px 16px 3px;font-size:11.5px;font-weight:700;color:#6B7684;letter-spacing:-.01em;}
   .cal-det .day-head .d-sum{font-weight:700;color:#8B95A1;}
   .cal-det .day-head .d-sum b.neg{color:#B33122;font-weight:800;}
-  .cal-det .day-head .d-sum b.pos{color:#0E7A5F;font-weight:800;}
+  .cal-det .day-head .d-sum b.pos{color:#1D63B8;font-weight:800;}
+  /* 달력 하단 내역의 수입 금액·배지도 수입 바와 같은 푸른색 계열로 (지출 톤은 그대로) */
+  .cal-det .tx-amt.in,.cal-det .sched-amt.in{color:#1D63B8;}
+  .cal-det .badge.in,.cal-det .sched-k.in{background:#E8F3FF;color:#1D63B8;}
+  .cal-det .tx-ico.inc{background:#E8F3FF;color:#1D63B8;}
   .cal-det .tx-row{background:transparent;box-shadow:none;border-radius:0;margin:0;padding:0 14px;
     border-top:1px solid #F5F6F8;}
   .cal-det .day-head + .tx-row,.cal-det .sched-sec + .tx-row{border-top:0;}
@@ -1786,8 +1791,8 @@ function wxSvg_(d){
 /* 날짜 칸 안의 칩: 지출 합계 · 수입 합계 · 정기일정 */
 function calChips_(eAmt, iAmt, schs){
   var h = "";
-  if(eAmt) h += '<span class="dchip out">-' + shortAmt_(eAmt) + '</span>';
-  if(iAmt) h += '<span class="dchip in">+' + shortAmt_(iAmt) + '</span>';
+  if(eAmt) h += '<span class="dchip out">' + shortAmt_(eAmt) + '</span>';
+  if(iAmt) h += '<span class="dchip in">' + shortAmt_(iAmt) + '</span>';
   if(schs && schs.length) h += '<span class="dchip sch" title="' + esc(schs[0].name) + '">' + esc(schs[0].name) + '</span>';
   return h ? '<span class="dchips">' + h + '</span>' : "";
 }
@@ -2112,8 +2117,8 @@ function calDetailHtml_(){
       g.tx.sort(amtDesc_); g.inc.sort(amtDesc_);
       if(!sel){
         var de = sumAmt_(g.tx), di = sumAmt_(g.inc), sums = [];
-        if(de) sums.push('<b class="neg">-' + won(de) + '원</b>');
-        if(di) sums.push('<b class="pos">+' + won(di) + '원</b>');
+        if(de) sums.push('<b class="neg">' + won(de) + '원</b>');
+        if(di) sums.push('<b class="pos">' + won(di) + '원</b>');
         h += '<div class="day-head"><span>' + dayLabel(d) + '</span><span class="d-sum num">' + sums.join(' · ') + '</span></div>';
       }
       g.tx.forEach(function(t){ h += '<div class="tx-row">' + txItem(t, true, true) + '</div>'; });
@@ -2227,7 +2232,7 @@ function incItem(x, hideDate){
     +   '<div class="tx-meta"><span class="badge in">수입</span>'
     +   '<span class="mtxt">' + esc(o) + (x.memo ? ' · ' + esc(x.memo) : '') + '</span>'
     +   (hideDate ? '' : '<span class="mdate num">' + Number(d.slice(5, 7)) + '/' + Number(d.slice(8, 10)) + '</span>') + '</div></div>'
-    + '<div class="tx-amt in num">+' + won(x.amount) + '<small>원</small></div>'
+    + '<div class="tx-amt in num">' + won(x.amount) + '<small>원</small></div>'
     + '</li>';
 }
 
@@ -2313,7 +2318,7 @@ function schedRowsHtml_(d, withApply){
       +   '<span class="sched-k ' + (inKind ? "in" : "out") + '">' + (inKind ? "수입" : "지출") + '</span>'
       +   '<span class="sched-mid"><b>' + esc(s.name) + '</b><small>' + esc(schedMetaText_(s)) + '</small></span>'
       +   '<span class="sched-right">'
-      +     (s.amount ? '<span class="sched-amt ' + (inKind ? "in" : "out") + '">' + (inKind ? "+" : "-") + won(s.amount) + '원</span>' : '')
+      +     (s.amount ? '<span class="sched-amt ' + (inKind ? "in" : "out") + '">' + won(s.amount) + '원</span>' : '')
       +     (withApply ? (done ? '<span class="sched-done">반영됨</span>'
                                : '<button class="sched-apply" data-apply="' + esc(s.id) + '">이번 달 반영</button>') : '')
       +   '</span>'
@@ -2592,7 +2597,7 @@ function renderSummary(){
      +     (spendPct>=100 ? 'linear-gradient(90deg,#E5484D,#FF8089)' : (spendPct>=80 ? 'linear-gradient(90deg,#EA580C,#F59E0B)' : 'linear-gradient(90deg,#0E9F6E,#34D399)')) + '"></i></div>'
      +   '<div class="ie-foot">'
      +     '<span>수입 대비 지출 <b class="num">' + (inc>0 ? fmtPct(spendPct) : '—') + '</b></span>'
-     +     '<span class="' + (net>=0 ? 'net-pos' : 'net-neg') + '">순수지 <b class="num">' + (net>=0?'+':'−') + won(Math.abs(net)) + '원</b></span>'
+     +     '<span class="' + (net>=0 ? 'net-pos' : 'net-neg') + '">순수지 <b class="num">' + won(Math.abs(net)) + '원</b></span>'
      +   '</div>';
 
   if(a.total > 0){
@@ -3090,7 +3095,7 @@ function renderAddIncome(){
       h += '<li class="inc-row">'
         +   '<span class="inc-d num">' + (d.length>=10 ? Number(d.slice(5,7)) + '/' + Number(d.slice(8,10)) : d) + '</span>'
         +   '<span class="inc-t">' + esc((x.owner?x.owner+" · ":"") + (x.item||"수입")) + (x.memo ? ' <span style="color:var(--sub2);font-weight:600">· ' + esc(x.memo) + '</span>' : '') + '</span>'
-        +   '<span class="inc-a num">+' + won(x.amount) + '</span>'
+        +   '<span class="inc-a num">' + won(x.amount) + '</span>'
         +   '<button class="inc-x" data-del="' + Number(x.row||0) + '" aria-label="삭제">✕</button>'
         + '</li>';
     });
