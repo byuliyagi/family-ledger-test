@@ -593,7 +593,7 @@
   .calwd span.sun{color:#E5484D;}
   .calwd span.sat{color:#2F6BFF;}
 
-  .calgrid{display:grid;grid-template-columns:repeat(7,1fr);background:#fff;}
+  .calgrid{display:grid;grid-template-columns:repeat(7,1fr);background:#fff;touch-action:pan-y;}
   .calcell{display:flex;flex-direction:column;gap:2px;min-width:0;min-height:76px;padding:4px;
     border-right:1px solid #ECEDF0;border-bottom:1px solid #ECEDF0;text-align:left;background:#fff;overflow:hidden;}
   .calcell:nth-child(7n){border-right:0;}
@@ -626,7 +626,7 @@
   .calcell .cdots i{display:block;width:4px;height:4px;border-radius:50%;}
 
   /* 주간: 왼쪽 주차 번호 + 일~토 스트립 */
-  .calwk{background:#fff;}
+  .calwk{background:#fff;touch-action:pan-y;}
   .wstrip{display:grid;grid-template-columns:30px repeat(7,1fr);align-items:stretch;min-height:112px;}
   .wnum{display:flex;justify-content:center;padding-top:6px;font-size:13.5px;font-weight:700;color:#161618;
     letter-spacing:-.02em;border-right:1px solid #ECEDF0;font-variant-numeric:tabular-nums;}
@@ -1877,6 +1877,58 @@ function renderCalendar(){
   h += calDetailHtml_();
   root.innerHTML = h;
   root.onclick = onCalendarClick_;
+  bindCalSwipe_(root);
+}
+
+/* ── 달력 좌우 스와이프 — 왼쪽으로 밀면 다음 달/주, 오른쪽으로 밀면 이전 달/주 ── */
+var CAL_SWIPE_MIN = 45;     // 이만큼 밀면 실행
+var CAL_SWIPE_RATIO = 1.4;  // 세로 스크롤과 구분
+var calSwipe = null, calSwipeGuard = 0;
+
+/* 격자·주간 스트립 안에서 시작한 터치만 달력 이동으로 봅니다(내역 목록 스크롤은 그대로). */
+function calSwipeSurface_(el){
+  if(!el || !el.closest) return null;
+  var surf = el.closest(".calgrid, .calwk");
+  if(!surf) return null;
+  var root = document.getElementById("screen-calendar");
+  if(!root || root.style.display === "none") return null;
+  return surf;
+}
+
+function bindCalSwipe_(root){
+  if(root.__calSwipeBound) return;
+  root.__calSwipeBound = true;
+
+  root.addEventListener("touchstart", function(e){
+    if(e.touches.length !== 1 || !calSwipeSurface_(e.target)){ calSwipe = null; return; }
+    var t = e.touches[0];
+    calSwipe = { x0: t.clientX, y0: t.clientY, dx: 0, dy: 0, axis: "", id: t.identifier };
+  }, { passive: true });
+
+  root.addEventListener("touchmove", function(e){
+    if(!calSwipe) return;
+    var t = null;
+    for(var i = 0; i < e.touches.length; i++){
+      if(e.touches[i].identifier === calSwipe.id){ t = e.touches[i]; break; }
+    }
+    if(!t) return;
+    calSwipe.dx = t.clientX - calSwipe.x0;
+    calSwipe.dy = t.clientY - calSwipe.y0;
+    if(!calSwipe.axis && (Math.abs(calSwipe.dx) > 6 || Math.abs(calSwipe.dy) > 6)){
+      calSwipe.axis = (Math.abs(calSwipe.dx) > Math.abs(calSwipe.dy)) ? "x" : "y";
+    }
+  }, { passive: true });
+
+  root.addEventListener("touchend", function(){
+    var s = calSwipe; calSwipe = null;
+    if(!s || s.axis !== "x") return;
+    if(Math.abs(s.dx) < CAL_SWIPE_MIN) return;                          // 너무 짧음
+    if(Math.abs(s.dx) <= Math.abs(s.dy) * CAL_SWIPE_RATIO) return;     // 세로 스크롤
+    calSwipeGuard = Date.now();
+    shiftCal_(s.dx < 0 ? 1 : -1);                                      // 왼쪽=다음, 오른쪽=이전
+  });
+
+  root.addEventListener("touchcancel", function(){ calSwipe = null; });
 }
 
 /* 달력 아래 내역 — 선택한 날이 없으면 그 달/그 주 전체를 최근 날짜부터 */
@@ -1945,6 +1997,7 @@ function revealDetail_(){
 }
 
 function onCalendarClick_(e){
+  if(calSwipeGuard && Date.now() - calSwipeGuard < 400){ return; }   // 스와이프 직후의 탭은 무시
   var tr = e.target.closest(".tx-row");
   var li = e.target.closest("[data-tx]");
   var inc = e.target.closest("[data-inc]");
@@ -4168,6 +4221,7 @@ function bindBack(){
 
   document.addEventListener("touchstart", function(e){
     if(e.touches.length !== 1) return;
+    if(calSwipeSurface_(e.target)){ swipe = null; return; }   // 달력 격자 스와이프가 맡음(뒤로가기와 충돌 방지)
     var t = e.touches[0];
     swipeStart(t.clientX, t.clientY);
   }, { passive: true });
