@@ -1988,7 +1988,7 @@ function bindCalSwipe_(root){
     if(!p || !calSwipeSurface_(e.target)){ calCar = null; return; }
     var t = e.touches[0];
     calCar = { id: t.identifier, x0: t.clientX, y0: t.clientY, dx: 0, dy: 0, axis: "",
-               startX: 0, vp: p.vp, tr: p.tr, tLast: Date.now(), xLast: t.clientX, vel: 0 };
+               startX: 0, locked: false, vp: p.vp, tr: p.tr, tLast: Date.now(), xLast: t.clientX, vel: 0 };
   }, { passive: true });
 
   root.addEventListener("touchmove", function(e){
@@ -2007,7 +2007,7 @@ function bindCalSwipe_(root){
     }
     if(s.axis !== "x") return;                        // 세로 스크롤은 건드리지 않음
     if(e.cancelable) e.preventDefault();               // iOS 기본 제스처와 충돌 방지
-    if(!s.startX) s.startX = calTrackX_(s.tr);         // 애니메이션 중이면 그 자리에서 붙잡기
+    if(!s.locked){ s.startX = calTrackX_(s.tr); s.locked = true; }   // 애니메이션 중이면 그 자리에서 붙잡기
     var now = Date.now(), ddt = now - s.tLast;
     if(ddt > 0){
       var iv = (t.clientX - s.xLast) / ddt;            // 직전 이동 속도(px/ms)
@@ -2028,7 +2028,13 @@ function bindCalSwipe_(root){
     e.stopPropagation();
   }, true);
 
-  window.addEventListener("resize", function(){ calFitViewport_(true); });
+  var lastVpW = 0;
+  window.addEventListener("resize", function(){
+    var p = calParts_();
+    if(!p || p.vp.clientWidth === lastVpW) return;   // 높이만 변한 경우(주소창)는 그대로
+    lastVpW = p.vp.clientWidth;
+    calFitViewport_(true);
+  });
 }
 
 /* 손을 뗐을 때 — 기준을 넘으면 이웃 패널까지, 아니면 제자리로 스냅 */
