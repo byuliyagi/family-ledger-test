@@ -464,7 +464,9 @@
   .sheet .dim{position:absolute;inset:0;background:rgba(17,24,39,.42);}
   .sheet .panel{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:26px 26px 0 0;
     padding:10px 20px calc(24px + env(safe-area-inset-bottom));max-height:72vh;overflow:auto;
+    overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
     box-shadow:0 -10px 34px rgba(15,23,42,.14);animation:up .24s cubic-bezier(.2,.8,.2,1);}
+  .sheet .dim{transition:opacity .18s ease;}
   @keyframes up{from{transform:translateY(26px);opacity:.5}to{transform:none;opacity:1}}
   .grab{width:36px;height:4px;border-radius:999px;background:#DDE2E8;margin:0 auto 16px;}
   .sheet h3{font-size:16px;font-weight:800;letter-spacing:-.03em;margin-bottom:6px;}
@@ -4192,7 +4194,9 @@ function closeSheet(){
   var el = document.getElementById("sheet");
   if(!el || !el.classList.contains("on")) return;
   var pn = document.getElementById("sheetPanel");
-  if(pn) pn.classList.remove("ed-panel");
+  sheetSwipeTok++;                 // 진행 중인 스와이프 애니메이션은 무효로
+  clearTimeout(sheetSwipeTimer);
+  if(pn){ pn.classList.remove("ed-panel"); sheetResetDragStyle_(pn); }
   el.classList.remove("on");
   if(sheetPushed){ sheetPushed = false; histBack(); }
   updateBackBtn();
@@ -4204,6 +4208,166 @@ function toast(msg){
   t.textContent = msg; t.classList.add("on");
   clearTimeout(toastTimer);
   toastTimer = setTimeout(function(){ t.classList.remove("on"); }, 1800);
+}
+
+/* ── 바텀시트 아래로 스와이프해 닫기 ──
+   내역 수정·수입 수정·카드·카테고리 등 같은 .sheet 구조를 쓰는 모든 시트에 적용됩니다.
+   손잡이/헤더나 본문이 맨 위(scrollTop<=0)일 때 아래로 끌면 transition 없이 손가락을 따라
+   내려오고, 배경 딤드도 함께 옅어집니다. 떼면 충분히 내렸거나 빠르게 튕긴 경우에만
+   부드럽게 화면 아래로 내려가 닫히고, 아니면 제자리로 돌아옵니다. */
+var SHEET_TAP_SLOP = 6;          // 이보다 적게 움직이면 탭
+var SHEET_HEAD_ZONE = 58;        // 시트 위쪽 이만큼(px)은 스크롤 위치와 상관없이 잡을 수 있음
+var SHEET_CLOSE_RATIO = 0.26;    // 패널 높이의 26% 이상 내리면 닫힘
+var SHEET_CLOSE_MIN = 72;
+var SHEET_CLOSE_MAX = 112;
+var SHEET_FLICK_V = 0.5;         // px/ms — 짧게 튕겨도 닫힘
+var SHEET_EASE_END = "transform .26s cubic-bezier(.22,1,.36,1)";
+var SHEET_EASE_BACK = "transform .22s cubic-bezier(.22,1,.36,1)";
+var sheetDrag = null;
+var sheetSwipeTok = 0;
+var sheetSwipeTimer = null;
+var sheetSwipeClick = 0;         // 드래그로 끝난 터치가 버튼 클릭으로 새지 않게
+
+/* 이 터치가 시트 끌기 대상인지 — 입력 칸에서 시작한 터치는 건드리지 않습니다. */
+function sheetPanelOf_(el){
+  var sh = document.getElementById("sheet");
+  if(!sh || !sh.classList.contains("on")) return null;
+  if(!el || !el.closest) return null;
+  if(el.closest("input, textarea, select, [contenteditable='true'], [contenteditable='']")) return null;
+  return el.closest("#sheetPanel") || el.closest(".sheet .panel");
+}
+
+function sheetResetDragStyle_(pn){
+  if(pn){ pn.style.transition = ""; pn.style.transform = ""; pn.style.willChange = ""; }
+  var sh = document.getElementById("sheet");
+  var dim = sh ? sh.querySelector(".dim") : null;
+  if(dim){ dim.style.transition = ""; dim.style.opacity = ""; }
+}
+
+function bindSheetSwipe(){
+  var sh = document.getElementById("sheet");
+  if(!sh || sh.__sheetSwipeBound) return;
+  sh.__sheetSwipeBound = true;
+  var panel = function(){ return document.getElementById("sheetPanel"); };
+
+  sh.addEventListener("touchstart", function(e){
+    if(e.touches.length !== 1){ sheetDrag = null; return; }
+    var pn = sheetPanelOf_(e.target);
+    if(!pn){ sheetDrag = null; return; }
+    var t = e.touches[0];
+    sheetSwipeTok++;                       // 앞서 남은 복귀·닫힘 애니메이션 정리
+    clearTimeout(sheetSwipeTimer);
+    var r = pn.getBoundingClientRect();
+    sheetDrag = {
+      id: t.identifier, pn: pn, dim: sh.querySelector(".dim"),
+      x0: t.clientX, y0: t.clientY, y: t.clientY, dx: 0, dy: 0,
+      axis: "", dragging: false, startY: null,
+      atTop: (pn.scrollTop || 0) <= 0,
+      head: (t.clientY - r.top) <= SHEET_HEAD_ZONE,
+      h: pn.offsetHeight || 1,
+      yLast: t.clientY, tLast: Date.now(), t0: Date.now(), vel: 0
+    };
+  }, { passive: true });
+
+  sh.addEventListener("touchmove", function(e){
+    var s = sheetDrag; if(!s) return;
+    var t = null;
+    for(var i = 0; i < e.touches.length; i++){ if(e.touches[i].identifier === s.id){ t = e.touches[i]; break; } }
+    if(!t) return;
+    s.dx = t.clientX - s.x0; s.dy = t.clientY - s.y0; s.y = t.clientY;
+
+    if(!s.axis){                            // 방향 잠금: 가로는 뒤로 가기 제스처에 양보
+      if(Math.abs(s.dx) > SHEET_TAP_SLOP && Math.abs(s.dx) > Math.abs(s.dy)){ s.axis = "x"; return; }
+      if(Math.abs(s.dy) > SHEET_TAP_SLOP) s.axis = "y";
+    }
+    if(s.axis === "x") return;
+
+    if(!s.dragging){
+      if(t.clientY <= s.y0){ s.startY = null; return; }        // 위로 미는 중 = 스크롤
+      var atTop = (s.pn.scrollTop || 0) <= 0;
+      if(!atTop && !s.head){ s.startY = null; return; }        // 중간 스크롤은 그대로 두기
+      if(s.startY === null) s.startY = (atTop || s.head) ? s.y0 : t.clientY;
+      if(t.clientY - s.startY <= SHEET_TAP_SLOP) return;
+      s.dragging = true;
+      s.tDrag = Date.now();
+      s.pn.style.transition = "none";
+      s.pn.style.willChange = "transform";
+      if(s.dim) s.dim.style.transition = "none";
+    }
+    if(e.cancelable) e.preventDefault();    // iOS 당겨서 새로고침·바운스 방지
+
+    var dy = Math.max(0, t.clientY - s.startY);
+    s.pn.style.transform = "translateY(" + dy + "px)";
+    if(s.dim){
+      var q = Math.min(1, dy / Math.max(140, s.h));
+      s.dim.style.opacity = String(1 - q * 0.9);
+    }
+    var now = Date.now(), ddt = now - s.tLast;
+    if(ddt > 0){
+      var iv = (t.clientY - s.yLast) / ddt; // 직전 이동 속도(px/ms)
+      s.vel = s.vel ? (s.vel * 0.6 + iv * 0.4) : iv;
+      s.tLast = now; s.yLast = t.clientY;
+    }
+  }, { passive: false });
+
+  function end(cancel){
+    var s = sheetDrag; sheetDrag = null;
+    if(!s || !s.dragging) return;
+    var pn = s.pn, h = s.h || pn.offsetHeight || 1;
+    var dy = Math.max(0, s.y - (s.startY == null ? s.y0 : s.startY));
+    var v = (Date.now() - s.tLast > 90) ? 0 : s.vel;       // 멈췄다 떼면 속도 0
+    var dur = Math.max(1, Date.now() - (s.tDrag || s.t0));
+    var quick = dy >= 48 && (dy / dur) >= 0.45;           // 짧고 빠른 아래 플릭
+    var th = Math.min(Math.max(h * SHEET_CLOSE_RATIO, SHEET_CLOSE_MIN), SHEET_CLOSE_MAX);
+    var far = !cancel && (dy >= th || quick || (v >= SHEET_FLICK_V && dy > SHEET_TAP_SLOP * 3));
+    var tok = ++sheetSwipeTok;
+    clearTimeout(sheetSwipeTimer);
+    sheetSwipeClick = 1;                                    // 이 제스처의 클릭 차단
+    setTimeout(function(){ sheetSwipeClick = 0; }, 500);
+
+    if(far){
+      /* 화면 아래까지 내려간 뒤 닫기 */
+      pn.style.transition = SHEET_EASE_END;
+      pn.style.transform = "translateY(" + (h + 24) + "px)";
+      if(s.dim){ s.dim.style.transition = "opacity .26s ease"; s.dim.style.opacity = "0"; }
+      var done = false;
+      var fin = function(){
+        if(done) return; done = true;
+        try{ pn.removeEventListener("transitionend", onEnd); }catch(err){}
+        if(tok !== sheetSwipeTok) return;                   // 그 사이 다시 잡았거나 닫힘
+        closeSheet();                                       // 인라인 스타일도 여기서 초기화
+      };
+      var onEnd = function(ev){ if(ev.target === pn && ev.propertyName === "transform") fin(); };
+      pn.addEventListener("transitionend", onEnd);
+      sheetSwipeTimer = setTimeout(fin, 360);               // transitionend 를 놓쳐도 마저 닫힘
+      return;
+    }
+
+    /* 임계값 미만 — 제자리로 부드럽게 */
+    pn.style.transition = SHEET_EASE_BACK;
+    pn.style.transform = "translateY(0)";
+    if(s.dim){ s.dim.style.transition = "opacity .22s ease"; s.dim.style.opacity = ""; }
+    sheetSwipeTimer = setTimeout(function(){
+      if(tok !== sheetSwipeTok) return;
+      sheetResetDragStyle_(pn);
+    }, 250);
+  }
+
+  sh.addEventListener("touchend", function(){ end(false); });
+  sh.addEventListener("touchcancel", function(){ end(true); });
+
+  /* 끌다가 뗀 터치가 시트 안 버튼 클릭(취소·저장 등)으로 새지 않게 */
+  sh.addEventListener("click", function(e){
+    if(!sheetSwipeClick) return;
+    sheetSwipeClick = 0;
+    e.preventDefault(); e.stopPropagation();
+  }, true);
+
+  /* 창 크기가 바뀌면 패널 높이 기준도 새로 */
+  window.addEventListener("resize", function(){
+    var pn = panel();
+    if(pn && sheetDrag) sheetDrag.h = pn.offsetHeight || sheetDrag.h;
+  });
 }
 
 /* ── 뒤로 가기: 화면 이력 · 헤더 버튼 · 왼쪽 슬라이드 제스처 ── */
@@ -4585,6 +4749,7 @@ function boot(){
     tabs[i].onclick = function(){ switchTab(this.getAttribute("data-tab")); };
   }
   bindBack();
+  bindSheetSwipe();
 
   if(needRefresh) fetchLatest_({ silent: hadCache });
 }
