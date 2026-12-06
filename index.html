@@ -1578,6 +1578,15 @@ function earliestTxDate_(){
   });
   return min;
 }
+/* 카드 한 장의 기간 합계 */
+function cardRangeSum_(c, a, b){
+  return (state.tx || []).filter(function(t){
+    if(t.kind === "수입") return false;
+    if(cardOfTx(t).name !== c.name) return false;
+    var d = String(t.date || "").slice(0,10);
+    return d >= a && d <= b;
+  }).reduce(function(s,t){ return s + Number(t.amount || 0); }, 0);
+}
 /* 카드 한 장의 다음 결제 예정 */
 function cardBillOf_(c){
   var cfg = billCfgOf_(c);
@@ -1588,25 +1597,20 @@ function cardBillOf_(c){
     amount: 0, payDate: "", start: "", end: "", label: "", set: false, partial: false
   };
   if(cfg.mode === "debit"){
-    out.amount = sumAmt_(rangeTx_(m + "-01", today));
+    out.amount = cardRangeSum_(c, m + "-01", today);
     out.label = Number(m.slice(5,7)) + "월 사용분 · 쓰는 즉시 출금";
     out.set = true;
     return out;
   }
   if(cfg.day === null || cfg.day === undefined){
-    out.amount = sumAmt_(rangeTx_(m + "-01", today));
+    out.amount = cardRangeSum_(c, m + "-01", today);
     out.label = "결제일 미설정 · 이번 달 사용분";
     out.set = false;
     return out;
   }
   var p = billPeriod_(cfg.day, today);
   out.start = p.start; out.end = p.end; out.payDate = p.payDate; out.set = true;
-  out.amount = (state.tx || []).filter(function(t){
-    if(t.kind === "수입") return false;
-    if(cardOfTx(t).name !== c.name) return false;
-    var d = String(t.date || "").slice(0,10);
-    return d >= p.start && d <= p.end;
-  }).reduce(function(s,t){ return s + Number(t.amount || 0); }, 0);
+  out.amount = cardRangeSum_(c, p.start, p.end);
   var first = earliestTxDate_();
   out.partial = !!(first && p.start < first);
   out.label = mdShort_(p.start) + "~" + mdShort_(p.end) + " 이용분" + (out.partial ? " · 앞부분 데이터 없음" : "");
