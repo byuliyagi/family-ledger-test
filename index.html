@@ -1929,7 +1929,7 @@ var CAL_SNAP_RATIO = 0.22;   // 뷰포트 너비의 22% 이상 밀면 넘어감
 var CAL_FLICK_V = 0.45;      // px/ms — 짧게 튕겨도 넘어감
 var CAL_TAP_SLOP = 8;        // 이보다 적게 움직였으면 탭
 var CAL_EASE = "transform .24s cubic-bezier(.22,1,.36,1)";
-var calCar = null, calCarClick = 0, calSwipeGuard = 0;
+var calCar = null, calCarClick = 0;
 
 /* 격자·주간 스트립 안에서 시작한 터치만 달력 이동으로 봅니다(내역 목록 스크롤은 그대로). */
 function calSwipeSurface_(el){
@@ -1982,6 +1982,7 @@ function bindCalSwipe_(root){
   root.__calSwipeBound = true;
 
   root.addEventListener("touchstart", function(e){
+    calCarClick = 0;                                   // 새 터치 = 새 제스처, 앞 드래그의 클릭 차단은 여기서 끝
     if(e.touches.length !== 1){ calCar = null; return; }
     var p = calParts_();
     if(!p || !calSwipeSurface_(e.target)){ calCar = null; return; }
@@ -2038,9 +2039,8 @@ function calEndCar_(cancel){
   var dx = s.dx;
   var v = (Date.now() - s.tLast > 90) ? 0 : s.vel;   // 중간에 멈췄다 떼면 속도 0
   if(!cancel && Math.abs(dx) < CAL_TAP_SLOP && Math.abs(v) < 0.25) return;   // 그냥 탭
-  calCarClick = 1;
-  calSwipeGuard = Date.now();
-  setTimeout(function(){ calCarClick = 0; }, 700);
+  calCarClick = 1;                                     // 같은 제스처의 클릭(날짜 선택) 차단
+  setTimeout(function(){ calCarClick = 0; }, 600);
 
   var base = -w;
   var toward = Math.abs(dx) >= CAL_TAP_SLOP ? (dx < 0 ? 1 : -1) : (v < 0 ? 1 : -1);
@@ -2128,7 +2128,6 @@ function revealDetail_(){
 }
 
 function onCalendarClick_(e){
-  if(calSwipeGuard && Date.now() - calSwipeGuard < 400){ return; }   // 스와이프 직후의 탭은 무시
   var tr = e.target.closest(".tx-row");
   var li = e.target.closest("[data-tx]");
   var inc = e.target.closest("[data-inc]");
