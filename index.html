@@ -4257,6 +4257,7 @@ function bindSheetSwipe(){
     var t = e.touches[0];
     sheetSwipeTok++;                       // 앞서 남은 복귀·닫힘 애니메이션 정리
     clearTimeout(sheetSwipeTimer);
+    sheetSwipeClick = 0;                   // 새 터치 = 새 제스처, 앞 제스처의 클릭 차단은 끝
     var r = pn.getBoundingClientRect();
     sheetDrag = {
       id: t.identifier, pn: pn, dim: sh.querySelector(".dim"),
