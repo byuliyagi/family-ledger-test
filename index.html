@@ -809,9 +809,10 @@
   .bill-big span{font-size:17px;font-weight:700;color:var(--ink3);margin-left:3px;letter-spacing:-.02em;}
   .bill-sub{margin-top:6px;font-size:11px;font-weight:600;color:var(--sub);letter-spacing:-.01em;line-height:1.55;}
   .bill-rows{margin-top:11px;border-top:1px solid var(--line);}
-  .bill-row{display:flex;align-items:center;gap:8px;width:100%;padding:10px 0;text-align:left;}
+  .bill-row{display:block;width:100%;padding:10px 0;text-align:left;}
   .bill-row + .bill-row{border-top:1px solid var(--line);}
   .bill-row:active{background:#FAFBFC;}
+  .bill-row .bl-top{display:flex;align-items:center;gap:8px;}
   .bill-row .cdot{flex:0 0 7px;width:7px;height:7px;border-radius:50%;}
   .bill-row .mid{flex:1 1 auto;min-width:0;}
   .bill-row .nm{display:block;font-size:12.5px;font-weight:700;color:var(--ink2);letter-spacing:-.025em;
@@ -828,6 +829,40 @@
     text-align:center;line-height:1.55;}
   .orow-bill{display:block;margin-top:4px;font-size:10px;font-weight:600;color:var(--sub2);letter-spacing:-.01em;
     white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  /* 카드별 월 목표 실적 — 얇은 진행 바 + 한 줄 상태 */
+  .bl-perf{display:block;margin-top:7px;}
+  .bl-perf .pf-line{display:flex;align-items:baseline;gap:5px;font-size:10px;font-weight:700;
+    color:var(--ink3);letter-spacing:-.01em;white-space:nowrap;}
+  .bl-perf .pf-lbl{flex:0 0 auto;font-weight:800;color:var(--sub2);}
+  .bl-perf .pf-v{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;
+    font-variant-numeric:tabular-nums;}
+  .bl-perf .pf-rest{flex:0 0 auto;margin-left:auto;font-weight:800;color:#C2410C;letter-spacing:-.02em;}
+  .bl-perf .pf-bar{display:block;margin-top:5px;height:5px;border-radius:999px;background:#EEF1F5;overflow:hidden;}
+  .bl-perf .pf-bar i{display:block;height:100%;border-radius:999px;transition:width .6s cubic-bezier(.2,.8,.2,1);}
+  .bl-perf.done .pf-line{color:var(--ink2);}
+  .bl-perf.done .pf-rest{color:#0E9F6E;}
+  .bill-perf-sum{display:flex;align-items:center;gap:5px;margin-top:9px;padding:6px 9px;border-radius:9px;
+    background:#F4F7FB;font-size:10px;font-weight:700;color:var(--sub);letter-spacing:-.01em;white-space:nowrap;}
+  .bill-perf-sum b{font-weight:800;color:var(--ink3);}
+  .bill-perf-sum .ok{color:#0E9F6E;}
+  .bill-perf-sum .rest{color:#C2410C;}
+  /* 결제·실적 시트 — 내용이 길어 조금 더 높게 */
+  .sheet .panel.ed-panel.bill-panel{max-height:88vh;}
+  .perf-amt{display:flex;align-items:baseline;gap:6px;margin-top:2px;padding:9px 14px 10px;border-radius:14px;background:#F7F8FA;}
+  .perf-amt input{flex:1 1 auto;min-width:0;background:transparent;border:0;padding:0;font-family:inherit;
+    font-size:22px;font-weight:800;letter-spacing:-.035em;color:var(--ink);
+    font-variant-numeric:tabular-nums;}
+  .perf-amt input::placeholder{color:#C3CBD5;font-weight:700;}
+  .perf-amt .won{flex:0 0 auto;font-size:13px;font-weight:700;color:var(--sub);letter-spacing:-.02em;}
+  .perf-chips{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin-top:8px;}
+  .perf-chips button{padding:9px 0;border-radius:10px;background:#F5F7FA;font-size:11px;font-weight:700;
+    color:var(--ink3);letter-spacing:-.02em;text-align:center;white-space:nowrap;}
+  .perf-chips button.on{background:#191F28;color:#fff;font-weight:800;}
+  .perf-live{margin-top:9px;padding:9px 12px;border-radius:12px;background:#F4F7FB;font-size:10.5px;
+    font-weight:700;color:var(--sub);letter-spacing:-.01em;line-height:1.55;}
+  .perf-live b{font-weight:800;color:var(--ink2);font-variant-numeric:tabular-nums;}
+  .perf-live .bar{display:block;margin-top:6px;height:5px;border-radius:999px;background:#E6EBF2;overflow:hidden;}
+  .perf-live .bar i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#1E40AF,#60A5FA);}
 
   /* ── 카드 결제일 설정 ── */
   .bill-days{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;}
@@ -1562,7 +1597,9 @@ function billCfgOf_(c){
   var day = st ? (typeof st.day === "number" ? st.day : null)
                : (BILL_KNOWN.hasOwnProperty(c.name) ? BILL_KNOWN[c.name] : null);
   if(mode === "debit") day = null;
-  return { mode: mode, day: day, saved: !!st };
+  var perfTarget = st && typeof st.perfTarget === "number" && st.perfTarget > 0 ? Math.round(st.perfTarget) : 0;
+  var perfBasis = st && st.perfBasis === "cycle" ? "cycle" : "month";
+  return { mode: mode, day: day, saved: !!st, perfTarget: perfTarget, perfBasis: perfBasis };
 }
 /* day: 1~31, 0 = 말일 → 다음 결제일과 그 이용기간 */
 function billPeriod_(day, today){
@@ -1595,6 +1632,35 @@ function cardRangeSum_(c, a, b){
     return d >= a && d <= b;
   }).reduce(function(s,t){ return s + Number(t.amount || 0); }, 0);
 }
+/* 카드 한 장의 월 목표 실적 — 달성 여부·남은 금액
+   perfBasis: month = 보고 있는 달 1일~말일 사용 합계 (기본값)
+              cycle = 설정한 결제일 기준 이용기간 사용 합계 */
+function cardPerfOf_(c, month, cfg){
+  cfg = cfg || billCfgOf_(c);
+  var target = Number(cfg.perfTarget || 0);
+  if(!(target > 0)) return null;
+  var r = perfRange_(cfg, month);
+  var used = cardRangeSum_({ name: c.name }, r.start, r.end);
+  return {
+    target: target, used: used, left: Math.max(0, target - used),
+    done: used >= target, basis: r.basis, start: r.start, end: r.end
+  };
+}
+/* 실적을 세는 구간 — 보고 있는 달(1일~말일) 또는 결제 이용기간 */
+function perfRange_(cfg, month){
+  var m = month || state.month || nowDate_().slice(0,7);
+  var sy = Number(m.slice(0,4)), sm = Number(m.slice(5,7));
+  var start = m + "-01";
+  var end = dateStr_(sy, sm, new Date(sy, sm, 0).getDate());
+  var basis = cfg && cfg.perfBasis === "cycle" ? "cycle" : "month";
+  if(basis === "cycle" && cfg.mode !== "debit" && typeof cfg.day === "number"){
+    var p = (m === nowDate_().slice(0,7)) ? billPeriod_(cfg.day, nowDate_()) : billPeriod_(cfg.day, m + "-01");
+    start = p.start; end = p.end;
+  } else {
+    basis = "month";
+  }
+  return { start: start, end: end, basis: basis, month: m };
+}
 /* 카드 한 장의 다음 결제 예정 */
 function cardBillOf_(c){
   var cfg = billCfgOf_(c);
@@ -1602,7 +1668,8 @@ function cardBillOf_(c){
   var m = today.slice(0,7);
   var out = {
     name: c.name, owner: c.owner, mode: cfg.mode, day: cfg.day,
-    amount: 0, payDate: "", start: "", end: "", label: "", set: false, partial: false
+    amount: 0, payDate: "", start: "", end: "", label: "", set: false, partial: false,
+    perf: cardPerfOf_(c, state.month, cfg)
   };
   if(cfg.mode === "debit"){
     out.amount = cardRangeSum_(c, m + "-01", today);
@@ -1635,11 +1702,15 @@ function billRows_(){
   });
   var credit = rows.filter(function(r){ return r.mode !== "debit"; });
   var debit = rows.filter(function(r){ return r.mode === "debit"; });
+  var perfs = rows.filter(function(r){ return !!r.perf; });
   return {
     rows: rows, credit: credit, debit: debit,
     total: credit.reduce(function(s,r){ return s + r.amount; }, 0),
     debitTotal: debit.reduce(function(s,r){ return s + r.amount; }, 0),
-    unset: credit.filter(function(r){ return !r.set; })
+    unset: credit.filter(function(r){ return !r.set; }),
+    perfSet: perfs.length,
+    perfDone: perfs.filter(function(r){ return r.perf.done; }).length,
+    perfLeft: perfs.filter(function(r){ return !r.perf.done; }).length
   };
 }
 function billOfCard_(name){
@@ -2610,6 +2681,7 @@ function renderSchedSheet(){
   var panel = document.getElementById("sheetPanel");
   if(!panel) return;
   panel.classList.remove("ed-panel");
+  panel.classList.remove("bill-panel");
   if(schedMode === "edit"){ renderSchedForm_(panel); return; }
 
   var list = state.schedules || [];
@@ -3041,6 +3113,29 @@ function billLineHtml_(b){
   return '<span class="orow-bill">' + esc(t) + '</span>';
 }
 
+/* 카드 한 장의 실적 진행 바 — 목표가 없으면 아무것도 그리지 않음 */
+function billPerfHtml_(p){
+  if(!p) return "";
+  var w = p.target > 0 ? Math.min(100, p.used / p.target * 100) : 0;
+  var col = p.done ? "linear-gradient(90deg,#0E9F6E,#34D399)" : "linear-gradient(90deg,#1E40AF,#60A5FA)";
+  var lbl = p.basis === "cycle" ? "실적(이용기간)" : "실적";
+  var right = p.done ? "✓ 실적 달성" : won(p.left) + "원 남음";
+  return '<span class="bl-perf' + (p.done ? " done" : "") + '">'
+    +   '<span class="pf-line"><span class="pf-lbl">' + lbl + '</span>'
+    +     '<span class="pf-v num">' + won(p.used) + ' / ' + won(p.target) + '원</span>'
+    +     '<span class="pf-rest">' + right + '</span></span>'
+    +   '<span class="pf-bar"><i style="width:' + Math.max(2, w).toFixed(1) + '%;background:' + col + '"></i></span>'
+    + '</span>';
+}
+
+function billPerfSumHtml_(s){
+  if(!s || !s.perfSet) return "";
+  var parts = ['목표 실적 <b>' + s.perfSet + '장</b>'];
+  if(s.perfDone) parts.push('달성 <b class="ok">' + s.perfDone + '장</b>');
+  if(s.perfLeft) parts.push('남은 <b class="rest">' + s.perfLeft + '장</b>');
+  return '<div class="bill-perf-sum">' + parts.join(' · ') + '</div>';
+}
+
 /* 카드 탭 맨 위 — 카드별 청구 예정 요약 */
 function billSummaryHtml(s){
   if(!s || !s.rows.length) return "";
@@ -3053,6 +3148,7 @@ function billSummaryHtml(s){
     + '<div class="bill-sub">신용카드 ' + s.credit.length + '장'
     +   (s.unset.length ? ' · 결제일 미설정 ' + s.unset.length + '장은 이번 달 사용분으로 계산' : ' · 결제일 다음 날부터 다음 결제일까지 이용분')
     +   '</div>'
+    + billPerfSumHtml_(s)
     + '<div class="bill-rows">';
   s.rows.forEach(function(r){
     var tag, tagCls;
@@ -3060,18 +3156,21 @@ function billSummaryHtml(s){
     else if(!r.set){ tag = "미설정"; tagCls = "none"; }
     else { tag = (r.day === 0 ? "말일" : r.day + "일"); tagCls = "on"; }
     h += '<button class="bill-row" data-bill="' + esc(r.name) + '">'
-      +   '<span class="cdot" style="background:' + cardColor(r) + '"></span>'
-      +   '<span class="mid"><span class="nm">' + esc(r.name) + '</span>'
-      +     '<span class="per">' + esc(r.label) + '</span></span>'
-      +   '<span class="tag ' + tagCls + '">' + esc(tag) + '</span>'
-      +   '<span class="amt num">' + won(r.amount) + '</span>'
-      +   '<span class="chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 5.5 16 12l-6.5 6.5"/></svg></span>'
+      +   '<span class="bl-top">'
+      +     '<span class="cdot" style="background:' + cardColor(r) + '"></span>'
+      +     '<span class="mid"><span class="nm">' + esc(r.name) + '</span>'
+      +       '<span class="per">' + esc(r.label) + '</span></span>'
+      +     '<span class="tag ' + tagCls + '">' + esc(tag) + '</span>'
+      +     '<span class="amt num">' + won(r.amount) + '</span>'
+      +     '<span class="chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 5.5 16 12l-6.5 6.5"/></svg></span>'
+      +   '</span>'
+      +   billPerfHtml_(r.perf)
       + '</button>';
   });
   h += '</div>'
     + '<div class="bill-note">'
     +   (s.debitTotal > 0 ? '체크·선불 ' + won(s.debitTotal) + '원은 쓰는 즉시 출금돼요 · ' : '')
-    +   '카드를 누르면 결제일을 바꿀 수 있어요</div>'
+    +   '카드를 누르면 결제일과 월 목표 실적을 정할 수 있어요</div>'
     + '</section>';
   return h;
 }
@@ -4186,6 +4285,7 @@ function openCardSheet(){
 function renderCardSheet(){
   var panel = document.getElementById("sheetPanel");
   panel.classList.remove("ed-panel");
+  panel.classList.remove("bill-panel");
   var h = '<div class="grab"></div><h3>카드 관리</h3>'
         + '<div class="sheet-sub">카드를 추가하거나 숨기면 입력 화면과 카드별 종합에 바로 반영돼요.<br>민기 카드는 남색, 혜민 카드는 초록, 현금·공동은 주황 계열로 보입니다.</div>';
   var total = 0;
@@ -4274,6 +4374,8 @@ function persistCards(next, msg){
    카드 탭의 청구 예정 줄을 누르면 열립니다. 결제 방식(신용·체크)과 결제일을 고르면
    그 기기에 저장되고(localStorage) 청구 예정액이 바로 다시 계산됩니다. */
 var billEdit = null;
+var PERF_CHIPS = [0, 300000, 500000, 700000, 1000000];
+var PERF_CHIP_LABEL = { 0: "없음", 300000: "30만", 500000: "50만", 700000: "70만", 1000000: "100만" };
 
 function openBillSheet(name){
   var c = findCard(name);
@@ -4283,12 +4385,49 @@ function openBillSheet(name){
     name: c.name,
     owner: c.owner || "공동",
     mode: (cfg.mode === "debit" || looksDebitCard_(c)) ? "debit" : "credit",
-    day: cfg.day
+    day: cfg.day,
+    perfTarget: cfg.perfTarget || 0,
+    perfBasis: cfg.perfBasis || "month"
   };
   renderBillSheet();
   var pn = document.getElementById("sheetPanel");
   if(pn) pn.scrollTop = 0;
   openSheetEl();
+}
+
+/* 실적 입력창 아래 — 지금 사용액과 남은 금액 미리보기 */
+function perfLiveHtml_(){
+  var e = billEdit;
+  if(!e) return "";
+  var c = findCard(e.name);
+  if(!c) return "";
+  var r = perfRange_(e);
+  var used = cardRangeSum_({ name: c.name }, r.start, r.end);
+  var target = Number(e.perfTarget || 0);
+  var rangeTxt = r.basis === "cycle"
+    ? (mdShort_(r.start) + "~" + mdShort_(r.end) + " 이용분")
+    : (monthTitle(r.month) + " 1일~말일");
+  if(!(target > 0)){
+    return rangeTxt + ' 사용 <b>' + won(used) + '원</b><br>목표 금액을 넣으면 달성 여부와 남은 금액을 보여 드려요.';
+  }
+  var done = used >= target;
+  var w = Math.min(100, used / target * 100);
+  return rangeTxt + ' 사용 <b>' + won(used) + '원</b> · '
+    + (done ? '<b style="color:#0E9F6E">✓ 목표 달성</b>'
+            : '<b>' + won(target - used) + '원 남음</b>')
+    + '<span class="bar"><i style="width:' + Math.max(2, w).toFixed(1) + '%;background:'
+    + (done ? "linear-gradient(90deg,#0E9F6E,#34D399)" : "linear-gradient(90deg,#1E40AF,#60A5FA)") + '"></i></span>';
+}
+
+/* 입력한 금액과 빠른 선택 칩을 맞춰 둡니다 (입력 중에는 화면을 다시 그리지 않음) */
+function perfSyncChips_(){
+  var box = document.getElementById("perfChips");
+  if(!box) return;
+  var t = Number((billEdit && billEdit.perfTarget) || 0);
+  var btns = box.querySelectorAll("button");
+  for(var i = 0; i < btns.length; i++){
+    btns[i].classList.toggle("on", Number(btns[i].getAttribute("data-pf")) === t);
+  }
 }
 
 function renderBillSheet(){
@@ -4298,7 +4437,7 @@ function renderBillSheet(){
   var e = billEdit;
   var h = '<div class="grab"></div>'
     + '<h3 class="ed-ttl">카드 결제 정보</h3>'
-    + '<div class="ed-sub">' + esc(e.name) + ' · ' + esc(e.owner) + '<br>결제일을 정하면 그 결제일에 나갈 금액을 이용기간으로 계산해 보여 드립니다.</div>'
+    + '<div class="ed-sub">' + esc(e.name) + ' · ' + esc(e.owner) + '<br>결제일과 월 목표 실적을 정하면 청구 예정액과 달성 여부를 카드 탭에 보여 드립니다.</div>'
     + '<div class="ed-lab">결제 방식</div>'
     + '<div class="seg" id="billMode">'
     +   '<button data-bm="credit" class="' + (e.mode === "credit" ? "on" : "") + '">신용카드</button>'
@@ -4320,13 +4459,45 @@ function renderBillSheet(){
     h += '<div class="note" style="text-align:left;margin:8px 2px 0">체크·선불 카드는 쓴 즉시 통장에서 나가요.<br>이번 달 사용액을 그대로 보여 드립니다.</div>';
   }
 
-  h += '<div class="note" style="margin-top:12px">결제일 설정은 이 기기에만 저장돼요.<br>다른 기기·앱에서는 각자 한 번만 정해 주세요.</div>'
+  /* ── 월 목표 실적 ── */
+  h += '<div class="ed-lab">월 목표 실적</div>'
+    +  '<div class="perf-amt"><input id="perfAmt" inputmode="numeric" autocomplete="off" enterkeyhint="done" placeholder="0" value="' + (e.perfTarget ? won(e.perfTarget) : "") + '"><span class="won">원</span></div>'
+    +  '<div class="perf-chips" id="perfChips">'
+    +    PERF_CHIPS.map(function(v){
+           return '<button data-pf="' + v + '" class="' + (Number(e.perfTarget || 0) === v ? "on" : "") + '">' + PERF_CHIP_LABEL[v] + '</button>';
+         }).join('')
+    +  '</div>'
+    +  '<div class="perf-live" id="perfLive">' + perfLiveHtml_() + '</div>';
+
+  if(e.mode === "credit" && typeof e.day === "number"){
+    h += '<div class="ed-lab">실적 집계 기준</div>'
+      +  '<div class="seg" id="perfBasisSeg">'
+      +    '<button data-pb="month" class="' + (e.perfBasis === "cycle" ? "" : "on") + '">이번 달(1일~말일)</button>'
+      +    '<button data-pb="cycle" class="' + (e.perfBasis === "cycle" ? "on" : "") + '">결제 이용기간</button>'
+      +  '</div>';
+  }
+
+  h += '<div class="note" style="margin-top:12px">결제일·실적 설정은 이 기기에만 저장돼요.<br>다른 기기·앱에서는 각자 한 번만 정해 주세요.</div>'
     + '<div class="ed-btns"><button class="ed-cancel" id="billCancel">취소</button>'
     +   '<button class="save" id="billSave">저장하기</button></div>';
 
   panel.innerHTML = h;
   panel.classList.add("ed-panel");
+  panel.classList.add("bill-panel");
   panel.scrollTop = keep;
+
+  var pfAmt = document.getElementById("perfAmt");
+  if(pfAmt){
+    pfAmt.oninput = function(){
+      var v = this.value.replace(/[^0-9]/g, "");
+      var n = v ? Math.min(999999999, Number(v)) : 0;
+      billEdit.perfTarget = n;
+      this.value = v ? n.toLocaleString("ko-KR") : "";
+      perfSyncChips_();
+      var lv = document.getElementById("perfLive");
+      if(lv) lv.innerHTML = perfLiveHtml_();
+    };
+  }
 
   panel.onclick = function(ev){
     var b = ev.target.closest("button"); if(!b) return;
@@ -4336,6 +4507,20 @@ function renderBillSheet(){
     if(bm){
       if(bm === billEdit.mode) return;
       billEdit.mode = bm;
+      if(bm === "debit") billEdit.perfBasis = "month";
+      renderBillSheet();
+      return;
+    }
+    var pfl = b.getAttribute("data-pf");
+    if(pfl !== null){
+      billEdit.perfTarget = Number(pfl);
+      renderBillSheet();
+      return;
+    }
+    var pb = b.getAttribute("data-pb");
+    if(pb){
+      if(pb === billEdit.perfBasis) return;
+      billEdit.perfBasis = pb;
       renderBillSheet();
       return;
     }
@@ -4351,10 +4536,22 @@ function saveBillEdit_(){
   var e = billEdit;
   if(!e){ closeSheet(); return; }
   var st = billStoreLoad_();
-  st[e.name] = { mode: e.mode, day: (e.mode === "debit" ? null : (typeof e.day === "number" ? e.day : null)) };
+  var perfTarget = Number(e.perfTarget || 0) > 0 ? Math.round(Number(e.perfTarget)) : 0;
+  st[e.name] = {
+    mode: e.mode,
+    day: (e.mode === "debit" ? null : (typeof e.day === "number" ? e.day : null)),
+    perfTarget: perfTarget,
+    perfBasis: (e.perfBasis === "cycle" && e.mode !== "debit" && typeof e.day === "number") ? "cycle" : "month"
+  };
   billStoreSave_();
   closeSheet();
-  toast(e.mode === "debit" ? "체크·선불로 저장했어요" : (typeof e.day === "number" ? "결제일을 저장했어요" : "결제일을 지웠어요"));
+  var msg;
+  if(perfTarget > 0 && typeof st[e.name].day === "number") msg = "결제일과 목표 실적을 저장했어요";
+  else if(perfTarget > 0) msg = "목표 실적 " + won(perfTarget) + "원을 저장했어요";
+  else if(e.mode === "debit") msg = "체크·선불로 저장했어요";
+  else if(typeof e.day === "number") msg = "결제일을 저장했어요";
+  else msg = "결제일을 지웠어요";
+  toast(msg);
   renderCards();
   renderSummary();
 }
@@ -4432,6 +4629,7 @@ function openCatSheet(name){
   var used = state.tx.filter(function(t){ return (t.category || "") === name; }).length;
   var panel = document.getElementById("sheetPanel");
   panel.classList.remove("ed-panel");
+  panel.classList.remove("bill-panel");
   panel.innerHTML = '<div class="grab"></div>'
     + '<h3>' + esc(name) + (c.group ? groupBadge(c.group) : '') + '</h3>'
     + '<div class="sheet-sub">이번 달 내역 ' + used + '건 · 카테고리 이름은 바꿀 수 없어요.</div>'
@@ -4475,6 +4673,7 @@ function renderNewCatSheet(){
   var n = state.newCat || {};
   var panel = document.getElementById("sheetPanel");
   panel.classList.remove("ed-panel");
+  panel.classList.remove("bill-panel");
   panel.onclick = null;      // 이전 시트(카테고리 상세 등)의 클릭 핸들러가 남지 않게
   panel.innerHTML = '<div class="grab"></div><h3>새 카테고리</h3>'
     + '<div class="sheet-sub">입력 화면·통계와 구글 시트 <b>설정</b> 탭에 함께 추가돼요.</div>'
@@ -4625,6 +4824,7 @@ function openCardUpdateSheet(){
   var m = cardUpdateMeta();
   var panel = document.getElementById("sheetPanel");
   panel.classList.remove("ed-panel");
+  panel.classList.remove("bill-panel");
   if(m.pending) renderCardUpdatePending(m);
   else renderCardUpdateForm(m);
   openSheetEl();
@@ -4638,6 +4838,7 @@ function renderCardUpdateForm(m){
   var who = (state.reqWho === "혜민") ? "혜민" : "민기";
   var panel = document.getElementById("sheetPanel");
   panel.classList.remove("ed-panel");
+  panel.classList.remove("bill-panel");
   panel.innerHTML = '<div class="grab"></div>'
     + '<h3>카드 사용 내역 업데이트</h3>'
     + '<div class="sheet-sub">카드사 앱에 새로 생긴 사용 내역을 확인해 가계부에 채워 넣어 드려요.</div>'
@@ -4661,6 +4862,7 @@ function renderCardUpdatePending(m){
   var c = m.req || {};
   var panel = document.getElementById("sheetPanel");
   panel.classList.remove("ed-panel");
+  panel.classList.remove("bill-panel");
   panel.innerHTML = '<div class="grab"></div>'
     + '<h3>카드 사용 내역 업데이트</h3>'
     + '<div class="upd-state">'
@@ -4715,6 +4917,7 @@ function openMonthSheet(){
   var ms = allMonths();
   var panel = document.getElementById("sheetPanel");
   panel.classList.remove("ed-panel");
+  panel.classList.remove("bill-panel");
   panel.innerHTML = '<div class="grab"></div><h3>조회할 달</h3>' + ms.map(function(m){
     return '<div class="month-item ' + (m===state.month?"on":"") + '" data-m="' + m + '">'
       + '<span>' + monthTitle(m) + '</span><span class="amt num">' + won(monthTotal(m)) + '원</span></div>';
@@ -4737,7 +4940,7 @@ function closeSheet(){
   var pn = document.getElementById("sheetPanel");
   sheetSwipeTok++;                 // 진행 중인 스와이프 애니메이션은 무효로
   clearTimeout(sheetSwipeTimer);
-  if(pn){ pn.classList.remove("ed-panel"); sheetResetDragStyle_(pn); }
+  if(pn){ pn.classList.remove("ed-panel"); pn.classList.remove("bill-panel"); sheetResetDragStyle_(pn); }
   el.classList.remove("on");
   if(sheetPushed){ sheetPushed = false; histBack(); }
   updateBackBtn();
