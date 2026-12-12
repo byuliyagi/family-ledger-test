@@ -6,10 +6,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="우리집 가계부">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="우리 가계부">
+<meta name="application-name" content="우리집 가계부">
 <meta name="theme-color" content="#F4F6F9">
-<title>우리집 가계부</title>
+<title>우리 가계부</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+<link rel="icon" type="image/svg+xml" href="./icons/favicon.svg">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
 <style>
@@ -577,6 +582,24 @@
   .ed-cancel{flex:0 0 auto;padding:0 20px;border-radius:16px;background:#F2F4F6;color:var(--sub);
     font-size:14px;font-weight:700;letter-spacing:-.02em;}
   .ed-cancel:active{transform:scale(.985);}
+  .ed-cancel.ed-del{background:#FDF1EF;color:#B33122;padding:0 16px;}
+
+  /* ── 삭제 확인 (1회) ── */
+  .cfm{position:fixed;inset:0;z-index:95;display:flex;align-items:center;justify-content:center;padding:26px;}
+  .cfm .dim2{position:absolute;inset:0;background:rgba(17,24,39,.46);animation:cfmFade .16s ease both;}
+  .cfm .box{position:relative;width:100%;max-width:320px;background:#fff;border-radius:22px;padding:22px 20px 14px;
+    box-shadow:0 20px 50px rgba(15,23,42,.28);text-align:center;animation:cfmUp .18s cubic-bezier(.2,.8,.2,1) both;}
+  .cfm .ttl{font-size:15.5px;font-weight:800;letter-spacing:-.03em;color:var(--ink);line-height:1.45;}
+  .cfm .sub{margin-top:7px;font-size:12.5px;font-weight:600;color:var(--sub);line-height:1.6;letter-spacing:-.01em;
+    word-break:break-word;}
+  .cfm .sub b{font-weight:800;color:var(--ink3);}
+  .cfm .row{display:flex;gap:8px;margin-top:18px;}
+  .cfm .row button{flex:1;padding:14px;border-radius:14px;font-size:14px;font-weight:800;letter-spacing:-.02em;}
+  .cfm .row .no{background:#F2F4F6;color:var(--ink3);}
+  .cfm .row .no:active,.cfm .row .yes:active{transform:scale(.985);}
+  .cfm .row .yes{background:#B33122;color:#fff;box-shadow:0 8px 18px rgba(179,49,34,.24);}
+  @keyframes cfmFade{from{opacity:0}to{opacity:1}}
+  @keyframes cfmUp{from{opacity:0;transform:translateY(10px) scale(.97)}to{opacity:1;transform:none}}
 
   /* ── 카드 업데이트 요청 ── */
   .upd-dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:#EA580C;margin-right:5px;
@@ -3779,7 +3802,11 @@ function renderAddIncome(){
   var ul = document.querySelector("#screen-add .inc-ul");
   if(ul) ul.onclick = function(e){
     var b = e.target.closest("[data-del]"); if(!b) return;
-    removeIncome(Number(b.getAttribute("data-del")));
+    var dRow = Number(b.getAttribute("data-del"));
+    var dInc = null;
+    (state.income || []).forEach(function(x){ if(Number(x.row||0) === dRow) dInc = x; });
+    askDeleteIncome(dRow, dInc ? (dInc.item || "수입") : "수입", dInc ? dInc.amount : 0);
+    return;
   };
 }
 
@@ -4290,7 +4317,8 @@ function renderTxSheet(){
      + '</div>';
 
   h += '<div class="note" style="margin-top:14px">저장하면 시트 <b>거래내역</b> ' + Number(e.row) + '행의 <b>메모 · 카테고리 · 구분</b>만 바뀌고,<br>홈 · 내역 · 카테고리 통계가 바로 갱신돼요.</div>';
-  h += '<div class="ed-btns"><button class="ed-cancel" id="edCancel">취소</button>'
+  h += '<div class="ed-btns"><button class="ed-cancel ed-del" id="edDel">삭제</button>'
+     +   '<button class="ed-cancel" id="edCancel">취소</button>'
      +   '<button class="save ' + ownerTheme(e.owner) + '" id="edSave">저장하기</button></div>';
 
   panel.innerHTML = h;
@@ -4299,6 +4327,7 @@ function renderTxSheet(){
 
   panel.onclick = function(ev){
     var b = ev.target.closest("button"); if(!b) return;
+    if(b.id === "edDel"){ askDeleteTx(); return; }
     if(b.id === "edCancel"){ closeSheet(); return; }
     if(b.id === "edSave"){ saveTxEdit(); return; }
     if(b.hasAttribute("data-k")){ editTx.kind = b.getAttribute("data-k"); renderTxSheet(); return; }
@@ -4450,7 +4479,7 @@ function renderIncomeSheet(){
   var sv = document.getElementById("incSave");
   if(sv) sv.onclick = saveIncomeEdit_;
   var dl = document.getElementById("incDel");
-  if(dl) dl.onclick = function(){ deleteIncomeRow_(editIncome.row); };
+  if(dl) dl.onclick = function(){ askDeleteIncome(editIncome.row, editIncome.item || "수입", editIncome.amount); };
 }
 
 function saveIncomeEdit_(){
@@ -4537,6 +4566,101 @@ function deleteIncomeRow_(row){
     renderAll();
     saveFailed_(null);
   }).deleteIncome(row, { lite: 1 });
+}
+
+/* ── 삭제 확인 (한 번) ────────────────────────────────────────
+   지출·수입 내역을 지울 때는 반드시 한 번 물어봅니다.
+   확인을 누르면 화면에서 먼저 사라지고, 시트 삭제는 뒤에서 처리합니다. */
+var CFM = null;
+function closeConfirm_(){
+  var el = document.getElementById("cfm");
+  if(el && el.parentNode) el.parentNode.removeChild(el);
+  CFM = null;
+}
+function askConfirm_(opt){
+  closeConfirm_();
+  var w = document.createElement("div");
+  w.className = "cfm"; w.id = "cfm";
+  w.innerHTML = '<div class="dim2" data-cfm="no"></div>'
+    + '<div class="box" role="dialog" aria-modal="true">'
+    +   '<div class="ttl">' + esc(opt.title) + '</div>'
+    +   (opt.sub ? '<div class="sub">' + opt.sub + '</div>' : '')
+    +   '<div class="row"><button type="button" class="no" data-cfm="no">취소</button>'
+    +   '<button type="button" class="yes" data-cfm="yes">' + esc(opt.ok || "삭제") + '</button></div>'
+    + '</div>';
+  document.body.appendChild(w);
+  CFM = opt;
+  w.onclick = function(ev){
+    var b = ev.target.closest("[data-cfm]");
+    if(!b) return;
+    if(b.getAttribute("data-cfm") === "yes"){
+      var fn = CFM && CFM.onOk;
+      closeConfirm_();
+      if(fn) setTimeout(fn, 0);
+      return;
+    }
+    closeConfirm_();
+  };
+}
+/* "내용 · 12,300원" 한 줄 */
+function delLabel_(desc, amount){
+  return esc(desc || "내역") + " · <b>" + won(amount) + "원</b>";
+}
+function askDeleteTx(){
+  var e = editTx; if(!e) return;
+  askConfirm_({
+    title: "이 내역을 삭제할까요?",
+    sub: delLabel_(e.desc || e.category, e.amount) + "<br>시트에서 지워지고 되돌릴 수 없어요.",
+    ok: "삭제",
+    onOk: function(){ deleteTxRow_(e.row); }
+  });
+}
+function askDeleteIncome(row, desc, amount){
+  if(!row) return;
+  askConfirm_({
+    title: "이 수입을 삭제할까요?",
+    sub: (desc ? delLabel_(desc, amount) + "<br>" : "") + "시트에서 지워지고 되돌릴 수 없어요.",
+    ok: "삭제",
+    onOk: function(){ deleteIncomeRow_(Number(row)); }
+  });
+}
+
+/* 지출 한 건 삭제 — 화면 먼저, 시트는 뒤에서(실패하면 되돌림) */
+function deleteTxRow_(row){
+  var nRow = Number(row || 0);
+  if(!nRow) return;
+  if(!state.live){
+    state.tx = state.tx.filter(function(x){ return Number(x.row||0) !== nRow; });
+    closeSheet(); closeConfirm_();
+    toast("삭제했어요 (미리보기)");
+    renderAll();
+    return;
+  }
+  /* ① 화면 먼저 — 시트를 닫고 목록·달력·합계에서 바로 빠집니다. */
+  closeSheet(); closeConfirm_();
+  var removed = state.tx.filter(function(x){ return Number(x.row||0) === nRow; });
+  state.tx = state.tx.filter(function(x){ return Number(x.row||0) !== nRow; });
+  toast("내역을 삭제했어요");
+  renderAll();
+  /* ② 서버 삭제는 뒤에서 — 실패하면 서버 데이터로 되돌립니다. */
+  pendingWrites++;
+  google.script.run.withSuccessHandler(function(res){
+    pendingWrites--;
+    if(res && res.ok){
+      shiftRowsAfter_(state.tx, nRow);
+      cacheStateNow_();
+      renderAll();
+    } else {
+      state.tx = state.tx.concat(removed).sort(function(a,b){ return Number(a.row) - Number(b.row); });
+      renderAll();
+      saveFailed_((res && res.error) ? ("삭제하지 못했어요 · " + res.error) : null);
+    }
+  }).withFailureHandler(function(err){
+    pendingWrites--;
+    state.tx = state.tx.concat(removed).sort(function(a,b){ return Number(a.row) - Number(b.row); });
+    renderAll();
+    saveFailed_(null);
+  }).deleteTransaction({ row: nRow, lite: 1 });
 }
 
 /* ── 카드 관리 시트 ── */
@@ -5821,6 +5945,16 @@ function boot(){
   if(needRefresh) fetchLatest_({ silent: hadCache });
 }
 document.addEventListener("DOMContentLoaded", boot);
+
+/* ── 홈 화면 앱(PWA) ────────────────────────────────────────
+   GitHub Pages(https)에서 열렸을 때만 서비스 워커를 등록합니다.
+   Apps Script 웹앱 안에서는 등록하지 않습니다(그 환경은 서비스 워커를 막아 둡니다).
+   API(script.google.com) 요청은 서비스 워커를 거치지 않고 그대로 나갑니다. */
+if("serviceWorker" in navigator && location.protocol === "https:" && /(^|\.)github\.io$/.test(location.hostname)){
+  window.addEventListener("load", function(){
+    navigator.serviceWorker.register("./sw.js").catch(function(){});
+  });
+}
 </script>
 </body>
 </html>
