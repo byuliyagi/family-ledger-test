@@ -5754,6 +5754,14 @@ function applyData(d, opts){
   state.cats = normalizeCats(rawCats && rawCats.length ? rawCats : builtinCats());
   state.categories = state.cats.filter(function(c){ return c.active!==false; }).map(function(c){ return c.name; });
   state.cards = normalizeCards(d.cards && d.cards.length ? d.cards : fallbackCards(state.methods));
+  /* 처음 여는 기기(홈 화면 앱 첫 실행 등)는 서버 소유자 목록을 받기 전에 입력 폼이
+     '사용자1' 같은 임시 이름을 들고 있을 수 있습니다. 실제 목록을 받은 뒤 폼의 담당·카드를
+     실제 소유자로 맞춰, 첫 입력이 임시 이름으로 저장되지 않게 합니다. */
+  if(state.form && (!state.form.owner || state.owners.indexOf(state.form.owner) < 0)){
+    state.form.owner = state.owners[0] || "";
+    var dfc0 = defaultCardOf(state.form.owner);
+    state.form.card = dfc0 ? dfc0.name : "";
+  }
   state.tx = d.transactions || [];
   state.income = d.incomes || [];
   if(d.schedules) state.schedules = normalizeSchedules_(d.schedules);
