@@ -1871,21 +1871,31 @@ function schedPaySameCard_(s, c){
 }
 /* 그 기간 그 카드의 거래내역에 이 정기 건이 이미 들어 있는지
    · 내용·메모·카테고리에 일정명이 걸리면 반영됨(금액이 조금 달라도 같은 건으로 봄)
-   · 일정명이 거래 내용을 품고 있고 금액까지 같으면 반영됨('급여일' ↔ '급여') */
+   · 일정명이 거래 내용을 품고 있고 금액까지 같으면 반영됨('급여일' ↔ '급여')
+   · 카테고리까지 같고 금액이 비슷하면(±10%) 같은 정기 결제로 봄
+     — 카드 명세서의 가맹점 이름은 일정명과 달라서(‘현대해상화재보험’ ↔ ‘애들 보험료’) */
 function schedBillDone_(s, c, a, e){
   var nm = String(s.name || "").replace(/\s/g, "");
   var amt = Number(s.amount || 0);
+  var scat = String(s.cat || "").trim();
   var d0 = schedDate_(s, String(a).slice(0, 7));
   return (state.tx || []).some(function(t){
     if(t.kind === "수입") return false;
     if(String(cardOfTx(t).name) !== String(c.name)) return false;
     var d = String(t.date || "").slice(0, 10);
     if(d < a || d > e) return false;
+    var tamt = Number(t.amount || 0);
     var txt = (String(t.desc || "") + " " + String(t.memo || "") + " " + String(t.category || "")).replace(/\s/g, "");
     if(nm && txt.indexOf(nm) >= 0) return true;
-    if(nm && txt.length >= 2 && amt > 0 && nm.indexOf(txt) >= 0 && Number(t.amount || 0) === amt) return true;
-    return d === d0 && amt > 0 && Number(t.amount || 0) === amt;
+    if(nm && txt.length >= 2 && amt > 0 && nm.indexOf(txt) >= 0 && amtNear_(tamt, amt)) return true;
+    if(scat && String(t.category || "").trim() === scat && amtNear_(tamt, amt)) return true;
+    return d === d0 && amt > 0 && tamt === amt;
   });
+}
+/* 금액이 같은 정기 결제로 볼 만큼 가까운지 — ±10%(최소 1,000원) */
+function amtNear_(tamt, amt){
+  if(!(tamt > 0) || !(amt > 0)) return false;
+  return Math.abs(tamt - amt) <= Math.max(1000, amt * 0.1);
 }
 /* 그 카드의 a~e 기간에 아직 반영되지 않은 정기 지출 목록 */
 function schedPendingForCard_(c, a, e){
