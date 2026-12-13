@@ -6211,10 +6211,48 @@ document.addEventListener("DOMContentLoaded", boot);
 /* ── 홈 화면 앱(PWA) ────────────────────────────────────────
    GitHub Pages(https)에서 열렸을 때만 서비스 워커를 등록합니다.
    Apps Script 웹앱 안에서는 등록하지 않습니다(그 환경은 서비스 워커를 막아 둡니다).
-   API(script.google.com) 요청은 서비스 워커를 거치지 않고 그대로 나갑니다. */
+   API(script.google.com) 요청은 서비스 워커를 거치지 않고 그대로 나갑니다.
+
+   새 버전이 바로 내려오도록
+   · 등록할 때 updateViaCache:'none' — sw.js 자체를 HTTP 캐시(10분)에 기대지 않고 매번 확인
+   · 열릴 때마다 reg.update() — 백그라운드에 있다가 다시 볼 때도 새 sw.js 를 찾음
+   · 새 서비스 워커가 활성화되면 한 번만 부드럽게 새로 고침(무한 리로드 방지) */
 if("serviceWorker" in navigator && location.protocol === "https:" && /(^|\.)github\.io$/.test(location.hostname)){
+  var hadSW = !!navigator.serviceWorker.controller;   // 첫 설치 때는 새로 고치지 않음
+  var swReloading = false;
+
+  function swReloadOnce_(){
+    if(swReloading) return;
+    swReloading = true;
+    try{
+      var k = "ledger_sw_reload_at";
+      var last = Number(sessionStorage.getItem(k) || 0);
+      if(Date.now() - last < 15000) return;           // 15초 안에 이미 한 번 고쳤으면 그냥 둠
+      sessionStorage.setItem(k, String(Date.now()));
+    }catch(e){}
+    location.reload();
+  }
+
   window.addEventListener("load", function(){
-    navigator.serviceWorker.register("./sw.js").catch(function(){});
+    navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" }).then(function(reg){
+      if(!reg) return;
+      if(reg.update) reg.update().catch(function(){});
+      /* 홈 화면 앱은 탭을 닫지 않고 오래 살아 있으므로,
+         다시 화면에 나올 때도 새 버전이 있는지 확인합니다. */
+      var lastCheck = 0;
+      document.addEventListener("visibilitychange", function(){
+        if(document.visibilityState !== "visible") return;
+        var now = Date.now();
+        if(now - lastCheck < 30000) return;
+        lastCheck = now;
+        if(reg.update) reg.update().catch(function(){});
+      });
+    }).catch(function(){});
+  });
+
+  navigator.serviceWorker.addEventListener("controllerchange", function(){
+    if(!hadSW) return;                                  // 첫 설치 직후는 그대로 둠
+    swReloadOnce_();
   });
 }
 </script>

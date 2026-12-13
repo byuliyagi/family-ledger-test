@@ -1,9 +1,11 @@
-/* 우리집 가계부 — service worker (v20261213h)
+/* 우리집 가계부 — service worker (v20261213i)
    · 정적 파일(아이콘·매니페스트)만 캐시합니다.
    · 화면(HTML)은 네트워크 우선 → 4초 안에 못 받으면 캐시로 엽니다.
+     HTML 요청은 cache:'no-store' 로 보내 브라우저 HTTP 캐시(GitHub Pages 10분)를
+     건너뛰고 항상 서버의 최신 index.html 을 받습니다(새 버전 즉시 반영).
    · Apps Script API(script.google.com)와 글꼴 CDN 등 바깥 요청은 절대 캐시하지 않고
      그대로 내보냅니다. 가계부 데이터는 항상 서버에서 새로 받습니다. */
-var VERSION = '20261213h';
+var VERSION = '20261213i';
 var CACHE = 'ledger-' + VERSION;
 var CORE = [
   './',
@@ -15,6 +17,13 @@ var CORE = [
   './icons/apple-touch-icon-180.png',
   './icons/favicon.svg'
 ];
+
+/* HTML(화면) 요청을 서버에서 새로 받습니다 — 브라우저 HTTP 캐시를 건너뜁니다.
+   cache:'no-store' 를 받지 못하는 브라우저에서는 그냥 평범하게 요청합니다. */
+function freshFetch(req) {
+  try { return fetch(req, { cache: 'no-store' }); }
+  catch (e) { return fetch(req); }
+}
 
 self.addEventListener('install', function (event) {
   event.waitUntil(
@@ -55,9 +64,9 @@ self.addEventListener('fetch', function (event) {
         var timer = setTimeout(function () {
           if (settled) return;
           settled = true;
-          caches.match('./index.html').then(function (c) { resolve(c || fetch(req)); });
+          caches.match('./index.html').then(function (c) { resolve(c || freshFetch(req)); });
         }, 4000);
-        fetch(req).then(function (res) {
+        freshFetch(req).then(function (res) {
           if (settled) return;
           settled = true;
           clearTimeout(timer);
