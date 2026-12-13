@@ -1,9 +1,9 @@
-/* 우리집 가계부 — service worker (v20261213g)
+/* 우리집 가계부 — service worker (v20261213h)
    · 정적 파일(아이콘·매니페스트)만 캐시합니다.
    · 화면(HTML)은 네트워크 우선 → 4초 안에 못 받으면 캐시로 엽니다.
    · Apps Script API(script.google.com)와 글꼴 CDN 등 바깥 요청은 절대 캐시하지 않고
      그대로 내보냅니다. 가계부 데이터는 항상 서버에서 새로 받습니다. */
-var VERSION = '20261213g';
+var VERSION = '20261213h';
 var CACHE = 'ledger-' + VERSION;
 var CORE = [
   './',

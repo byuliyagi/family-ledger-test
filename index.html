@@ -3574,7 +3574,7 @@ function billSummaryHtml(s){
   var curNum = Number(month.slice(5,7));
   var h = '<section class="card bill fade-up">'
     + '<div class="bill-h"><span class="t">카드 청구 예정</span>'
-    +   '<span class="d">' + srcNum + '월 1일~말일 사용분' + (s.pendingSum ? ' · 정기 예정 포함' : '') + '</span></div>'
+    +   '<span class="d">' + srcNum + '월 1일~말일 사용분</span></div>'
     + '<div class="bill-big num">' + won(s.total) + '<span>원</span></div>'
     + (s.pendingSum
         ? '<div class="bill-exp">카드 사용 ' + won(s.used) + ' + 정기 예정 ' + won(s.pendingSum)
