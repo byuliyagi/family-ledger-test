@@ -676,8 +676,10 @@
 
   /* 상단 한 줄: 좌측 ‹ 12월 2026 › · 우측 수입/지출을 위아래로 쌓아 오른쪽 정렬 (요약 박스 없음) */
   .cal-top{background:#F1F1F3;padding:7px 12px 9px;border-bottom:1px solid #E6E6EA;}
-  .calbar{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;min-height:32px;}
-  .calml{display:flex;align-items:center;gap:2px;flex:0 0 auto;min-width:0;}
+  .calbar{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;min-height:28px;}
+  /* 좌측 컬럼: [‹ 12월 2026 ›] 바로 아래에 [월간|주간] — 우측 수입/지출 3줄과 높이를 맞춥니다 */
+  .calml{display:flex;flex-direction:column;align-items:flex-start;gap:3px;flex:0 1 auto;min-width:0;}
+  .calml-row{display:flex;align-items:center;gap:2px;min-width:0;}
   .calym{display:flex;align-items:baseline;gap:5px;min-width:0;padding:0 2px;text-align:left;}
   .calym b{font-size:20px;font-weight:800;letter-spacing:-.045em;color:#161618;white-space:nowrap;line-height:1.2;}
   .calym span{font-size:14px;font-weight:600;letter-spacing:-.02em;color:#8A8A8F;white-space:nowrap;}
@@ -700,12 +702,12 @@
   .calreg{text-align:right;font-size:clamp(9px,2.7vw,10.5px);font-weight:500;color:#8B9099;
     letter-spacing:-.01em;line-height:14px;white-space:nowrap;font-variant-numeric:tabular-nums;}
   .calreg .rg{font-weight:600;color:#6C727A;}
-  .calsub{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px;}
+  .calsub{display:flex;align-items:center;gap:5px;margin-top:0;min-width:0;max-width:100%;}
   .calseg{display:flex;gap:2px;padding:2.5px;background:#E2E2E7;border-radius:9px;flex:0 0 auto;}
   .calseg button{padding:5px 10px;border-radius:7px;font-size:11px;font-weight:800;color:#6C6C72;letter-spacing:-.03em;}
   .calseg button.on{background:#fff;color:#161618;box-shadow:0 1px 3px rgba(0,0,0,.13);}
-  .calwhen{min-width:0;flex:1 1 auto;text-align:right;font-size:10.5px;font-weight:600;color:#7C7C82;
-    letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .calwhen{min-width:0;flex:0 1 auto;text-align:left;font-size:9.5px;font-weight:600;color:#7C7C82;
+    letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.2;}
 
   /* 요일 머리 · 월간 격자 */
   .calwd{display:grid;grid-template-columns:repeat(7,1fr);background:#fff;border-bottom:1px solid #EAEBEE;}
@@ -747,9 +749,9 @@
     border-radius:1px;margin-right:2px;}
   .dchip.out::before{background:#F59E56;}
   .dchip.in::before{background:#3B82F6;}
-  /* 정기 지출(정기일정) 칩 — 배경·테두리·글자를 보라색으로 또렷하게 */
+  /* 정기 지출(정기일정) 칩 — 배경·테두리·글자를 보라색으로 또렷하게, 글자는 박스 가운데 */
   .dchip.sch{background:#F3EFFE;color:#6B3FA0;border:1px solid #D9CCFF;box-sizing:border-box;
-    padding:0 2px;font-weight:600;}
+    padding:0 2px;font-weight:600;text-align:center;}
   .calcell .cdots{display:flex;gap:2px;margin-top:auto;justify-content:flex-end;height:4px;}
   .calcell .cdots i{display:block;width:4px;height:4px;border-radius:50%;}
 
@@ -816,7 +818,10 @@
     .calcell .wx svg{width:13px;height:13px;}
     .calcell .n,.wcell .n{font-size:11.5px;}
     .dchip{font-size:8.3px;padding:1px 2px;}
-    .calseg button{padding:5px 8px;font-size:10.5px;}
+    .calseg{padding:2px;}
+    .calseg button{padding:4px 8px;font-size:10.5px;}
+    .calml{gap:2px;}
+    .calwhen{font-size:9px;}
     .calym b{font-size:18px;}
     .calym span{font-size:13px;}
     .calnav{width:21px;}
@@ -2469,33 +2474,36 @@ function renderCalendar(){
   var week = mode === "week" ? curWeek_() : null;
   document.getElementById("monthLabel").textContent = monthTitle(m);
 
+  /* 월간 전체를 볼 때는 표기를 두지 않습니다. 주간은 주차 범위, 날짜를 골랐을 때는 그 날짜만 작게. */
   var hint = state.calDate
     ? (Number(state.calDate.slice(5, 7)) + "월 " + Number(state.calDate.slice(8, 10)) + "일")
     : (mode === "week" ? isoWeek_(week.start) + "주차 · " + mdRange_(week.start, week.end)
-                       : Number(m.slice(5, 7)) + "월 전체");
+                       : "");
 
   var span = calSpan_();
   var h = '<section class="cal-top">'
     + '<div class="calbar">'
     +   '<div class="calml">'
-    +     '<button class="calnav" data-cnav="-1" aria-label="이전"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.6 5.4 8 12l6.6 6.6"/></svg></button>'
-    +     '<button class="calym" data-monsheet="1" aria-label="조회할 달 고르기">'
-    +       '<b>' + Number(m.slice(5, 7)) + '월</b><span>' + m.slice(0, 4) + '</span>'
-    +     '</button>'
-    +     '<button class="calnav" data-cnav="1" aria-label="다음"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9.4 5.4 16 12l-6.6 6.6"/></svg></button>'
+    +     '<div class="calml-row">'
+    +       '<button class="calnav" data-cnav="-1" aria-label="이전"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.6 5.4 8 12l6.6 6.6"/></svg></button>'
+    +       '<button class="calym" data-monsheet="1" aria-label="조회할 달 고르기">'
+    +         '<b>' + Number(m.slice(5, 7)) + '월</b><span>' + m.slice(0, 4) + '</span>'
+    +       '</button>'
+    +       '<button class="calnav" data-cnav="1" aria-label="다음"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9.4 5.4 16 12l-6.6 6.6"/></svg></button>'
+    +     '</div>'
+    +     '<div class="calsub">'
+    +       '<div class="calseg">'
+    +         '<button data-cmode="month" class="' + (mode === "month" ? "on" : "") + '">월간</button>'
+    +         '<button data-cmode="week" class="' + (mode === "week" ? "on" : "") + '">주간</button>'
+    +       '</div>'
+    +       (hint ? '<span class="calwhen">' + hint + '</span>' : '')
+    +     '</div>'
     +   '</div>'
     +   '<div class="calmoney" role="group" aria-label="' + (mode === "week" ? "이 주" : "이 달") + ' 전체 수입·지출">'
     +     '<div class="cml"><span class="mk">수입</span><b class="mv pos">' + won(span.iAmt) + '원</b></div>'
     +     '<div class="cml"><span class="mk">지출</span><b class="mv neg">' + won(span.eAmt) + '원</b></div>'
     +     '<div class="calreg">일반 <span class="rg">' + won(span.gen) + '</span> · 정기 <span class="rg">' + won(span.reg) + '</span></div>'
     +   '</div>'
-    + '</div>'
-    + '<div class="calsub">'
-    +   '<div class="calseg">'
-    +     '<button data-cmode="month" class="' + (mode === "month" ? "on" : "") + '">월간</button>'
-    +     '<button data-cmode="week" class="' + (mode === "week" ? "on" : "") + '">주간</button>'
-    +   '</div>'
-    +   '<span class="calwhen">' + hint + '</span>'
     + '</div>'
     + '</section>';
 
