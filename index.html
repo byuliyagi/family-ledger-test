@@ -927,6 +927,15 @@
   .bill-big{margin-top:7px;font-size:31px;font-weight:800;letter-spacing:-.045em;line-height:1.1;color:var(--ink);}
   .bill-big span{font-size:17px;font-weight:700;color:var(--ink3);margin-left:3px;letter-spacing:-.02em;}
   .bill-sub{margin-top:6px;font-size:11px;font-weight:600;color:var(--sub);letter-spacing:-.01em;line-height:1.55;}
+  /* 예상 결제 금액 — 사용액 + 정기 예정 내역 한 줄 */
+  .bill-exp{margin-top:5px;font-size:10.5px;font-weight:700;color:#9A3412;letter-spacing:-.01em;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .bill-exp b{font-weight:800;color:#C2410C;}
+  .bill-row .bl-exp{display:block;margin-top:4px;font-size:10px;font-weight:600;color:#9A3412;
+    letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .bill-row .bl-exp b{font-weight:800;color:#C2410C;}
+  .bill-exp-box{margin:11px 14px 0;padding:9px 12px;border-radius:12px;background:#FFF7ED;
+    font-size:10.5px;font-weight:700;color:#9A3412;letter-spacing:-.01em;line-height:1.6;}
   .bill-rows{margin-top:11px;border-top:1px solid var(--line);}
   .bill-row{display:block;width:100%;padding:10px 0;text-align:left;}
   .bill-row + .bill-row{border-top:1px solid var(--line);}
@@ -1778,18 +1787,31 @@ function cardBillOf_(c){
     amount: 0, payDate: "", start: curR.start, end: curR.end,
     month: m, srcMonth: srcM, curStart: curR.start, curEnd: curR.end,
     label: "", set: false, partial: false,
+    pending: [], pendingSum: 0, expect: 0,
     perf: cardPerfOf_(c, m, cfg)
   };
+  /* 정기 예정을 더한 예상 결제 금액 — 과거에 이미 결제가 끝난 달 화면에는 붙이지 않습니다. */
+  function markPending_(a, b){
+    out.pending = [];
+    out.pendingSum = 0;
+    if(String(m) >= nowDate_().slice(0, 7)){
+      out.pending = schedPendingForCard_(c, a, b);
+      out.pendingSum = out.pending.reduce(function(s, x){ return s + Number(x.amount || 0); }, 0);
+    }
+    out.expect = out.amount + out.pendingSum;
+  }
   if(cfg.mode === "debit"){
     out.amount = cardRangeSum_(c, curR.start, curR.end);
     out.label = curPer + " · 쓰는 즉시 출금";
     out.set = true;
+    markPending_(curR.start, curR.end);
     return out;
   }
   out.start = srcR.start; out.end = srcR.end;
   var first = earliestTxDate_();
   out.partial = !!(first && srcR.start < first);
   out.amount = cardRangeSum_(c, srcR.start, srcR.end);
+  markPending_(srcR.start, srcR.end);
   if(cfg.day === null || cfg.day === undefined){
     out.label = srcPer + " 사용분" + (out.partial ? " · 앞부분 데이터 없음" : "");
     out.set = false;
@@ -1812,10 +1834,17 @@ function billRows_(){
   var credit = rows.filter(function(r){ return r.mode !== "debit"; });
   var debit = rows.filter(function(r){ return r.mode === "debit"; });
   var perfs = rows.filter(function(r){ return !!r.perf; });
+  function sumOf(list, key){ return list.reduce(function(s, r){ return s + Number(r[key] || 0); }, 0); }
   return {
     rows: rows, credit: credit, debit: debit,
-    total: credit.reduce(function(s,r){ return s + r.amount; }, 0),
-    debitTotal: debit.reduce(function(s,r){ return s + r.amount; }, 0),
+    /* total = 기존 사용액 + 아직 내역에 없는 정기 결제 예정액(예상 결제 금액) */
+    used: sumOf(credit, "amount"),
+    total: sumOf(credit, "expect"),
+    pendingSum: sumOf(credit, "pendingSum"),
+    pendingCount: credit.reduce(function(s, r){ return s + (r.pending || []).length; }, 0),
+    debitUsed: sumOf(debit, "amount"),
+    debitTotal: sumOf(debit, "expect"),
+    debitPending: sumOf(debit, "pendingSum"),
     unset: credit.filter(function(r){ return !r.set; }),
     perfSet: perfs.length,
     perfDone: perfs.filter(function(r){ return r.perf.done; }).length,
@@ -1827,6 +1856,65 @@ function billOfCard_(name){
     if(state.cards[i].name === name) return (state.cards[i].type || "카드") === "카드" ? cardBillOf_(state.cards[i]) : null;
   }
   return null;
+}
+
+/* ── 정기 결제 예정 ────────────────────────────────────────────
+   정기일정에 같은 카드로 잡아 둔 지출 중, 그 카드의 청구·집계 기간 회차가
+   아직 거래내역에 없으면 '예상 결제 금액'에 더합니다(이미 반영된 건은 빼고). */
+function schedPaySameCard_(s, c){
+  var p = String((s && s.pay) || "").trim();
+  var cn = String((c && c.name) || "");
+  if(!p || !cn) return false;
+  var hit = findCard(p);
+  if(hit) return String(hit.name) === cn;
+  return p.replace(/\s/g, "") === cn.replace(/\s/g, "");
+}
+/* 그 기간 그 카드의 거래내역에 이 정기 건이 이미 들어 있는지
+   · 내용·메모·카테고리에 일정명이 걸리면 반영됨(금액이 조금 달라도 같은 건으로 봄)
+   · 일정명이 거래 내용을 품고 있고 금액까지 같으면 반영됨('급여일' ↔ '급여') */
+function schedBillDone_(s, c, a, e){
+  var nm = String(s.name || "").replace(/\s/g, "");
+  var amt = Number(s.amount || 0);
+  var d0 = schedDate_(s, String(a).slice(0, 7));
+  return (state.tx || []).some(function(t){
+    if(t.kind === "수입") return false;
+    if(String(cardOfTx(t).name) !== String(c.name)) return false;
+    var d = String(t.date || "").slice(0, 10);
+    if(d < a || d > e) return false;
+    var txt = (String(t.desc || "") + " " + String(t.memo || "") + " " + String(t.category || "")).replace(/\s/g, "");
+    if(nm && txt.indexOf(nm) >= 0) return true;
+    if(nm && txt.length >= 2 && amt > 0 && nm.indexOf(txt) >= 0 && Number(t.amount || 0) === amt) return true;
+    return d === d0 && amt > 0 && Number(t.amount || 0) === amt;
+  });
+}
+/* 그 카드의 a~e 기간에 아직 반영되지 않은 정기 지출 목록 */
+function schedPendingForCard_(c, a, e){
+  var out = [];
+  a = String(a || "").slice(0, 10); e = String(e || "").slice(0, 10);
+  if(!c || !a || !e) return out;
+  var mm = a.slice(0, 7);
+  (state.schedules || []).forEach(function(s){
+    if(!s || s.active === false || s.kind !== "지출") return;
+    var amt = Number(s.amount || 0);
+    if(!(amt > 0)) return;
+    if(!schedPaySameCard_(s, c)) return;
+    var d = schedDate_(s, mm);
+    if(d < a || d > e) return;
+    if(schedBillDone_(s, c, a, e)) return;
+    out.push({ id: s.id, name: s.name, amount: amt, date: d });
+  });
+  out.sort(function(x, y){ return String(x.date).localeCompare(String(y.date)); });
+  return out;
+}
+/* '넷플릭스' / '넷플릭스 외 1건' — 미반영 정기 지출 이름 요약 */
+function pendNames_(list){
+  var names = [];
+  (list || []).forEach(function(x){
+    var n = String(x.name || "").trim();
+    if(n && names.indexOf(n) < 0) names.push(n);
+  });
+  if(!names.length) return "";
+  return names.length > 1 ? names[0] + " 외 " + (names.length - 1) + "건" : names[0];
 }
 
 /* ── 카드 (결제수단) ──
@@ -3439,9 +3527,9 @@ function compareHtml_(m){
 /* 카드 한 장의 청구 예정 — 카드 블록 행 아래 한 줄 */
 function billLineHtml_(b){
   if(!b) return "";
-  var t;
-  if(b.mode === "debit") t = "쓰는 즉시 출금 · " + b.label.replace(" · 쓰는 즉시 출금", "");
-  else t = "청구 " + won(b.amount) + "원 · 결제일 " + (b.set ? (b.day === 0 ? "말일" : b.day + "일") : "미설정");
+  var t, est = Number(b.pendingSum || 0) > 0;
+  if(b.mode === "debit") t = (est ? "예상 " + won(b.expect) + "원 · " : "") + "쓰는 즉시 출금 · " + b.label.replace(" · 쓰는 즉시 출금", "");
+  else t = (est ? "예상 " : "청구 ") + won(est ? b.expect : b.amount) + "원 · 결제일 " + (b.set ? (b.day === 0 ? "말일" : b.day + "일") : "미설정");
   return '<span class="orow-bill">' + esc(t) + '</span>';
 }
 
@@ -3476,8 +3564,12 @@ function billSummaryHtml(s){
   var curNum = Number(month.slice(5,7));
   var h = '<section class="card bill fade-up">'
     + '<div class="bill-h"><span class="t">카드 청구 예정</span>'
-    +   '<span class="d">' + srcNum + '월 1일~말일 사용분</span></div>'
+    +   '<span class="d">' + srcNum + '월 1일~말일 사용분' + (s.pendingSum ? ' · 정기 예정 포함' : '') + '</span></div>'
     + '<div class="bill-big num">' + won(s.total) + '<span>원</span></div>'
+    + (s.pendingSum
+        ? '<div class="bill-exp">카드 사용 ' + won(s.used) + ' + 정기 예정 ' + won(s.pendingSum)
+          + ' <b>(정기 ' + s.pendingCount + '건)</b></div>'
+        : '')
     + '<div class="bill-sub">신용카드 ' + s.credit.length + '장 · 전월(' + srcNum + '월 1일~말일) 사용분 기준'
     +   (s.unset.length ? ' · 결제일 미설정 ' + s.unset.length + '장' : '')
     +   '</div>'
@@ -3494,15 +3586,21 @@ function billSummaryHtml(s){
       +     '<span class="mid"><span class="nm">' + esc(r.name) + '</span>'
       +       '<span class="per">' + esc(r.label) + '</span></span>'
       +     '<span class="tag ' + tagCls + '">' + esc(tag) + '</span>'
-      +     '<span class="amt num">' + won(r.amount) + '</span>'
+      +     '<span class="amt num">' + won(r.expect) + '</span>'
       +     '<span class="chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 5.5 16 12l-6.5 6.5"/></svg></span>'
       +   '</span>'
+      +   (r.pendingSum
+            ? '<span class="bl-exp">카드 사용 ' + won(r.amount) + ' + 정기 예정 ' + won(r.pendingSum)
+              + ' <b>(' + esc(pendNames_(r.pending)) + ')</b></span>'
+            : '')
       +   billPerfHtml_(r.perf)
       + '</button>';
   });
   h += '</div>'
     + '<div class="bill-note">'
-    +   (s.debitTotal > 0 ? '체크·선불 ' + curNum + '월 사용 ' + won(s.debitTotal) + '원은 쓰는 즉시 출금돼요 · ' : '')
+    +   (s.pendingSum ? '정기 예정은 정기 일정에 등록된 지출 중 아직 내역에 없는 금액이에요.<br>' : '')
+    +   (s.debitTotal > 0 ? '체크·선불 ' + curNum + '월 사용 ' + won(s.debitTotal) + '원'
+         + (s.debitPending ? '(정기 예정 포함)' : '') + '은 쓰는 즉시 출금돼요 · ' : '')
     +   '카드를 누르면 결제일과 월 목표 실적을 정할 수 있어요</div>'
     + '</section>';
   return h;
@@ -4922,6 +5020,18 @@ function openBillSheet(name){
 }
 
 /* 실적 입력창 아래 — 지금 사용액과 남은 금액 미리보기 */
+function sheetPendHtml_(name){
+  var c = findCard(name);
+  if(!c) return "";
+  var b = cardBillOf_(c);
+  if(!b || !b.pendingSum) return "";
+  var rows = b.pending.map(function(x){
+    return '<br>' + esc(x.name) + ' · ' + won(x.amount) + '원 · ' + mdShort_(x.date) + ' 예정';
+  }).join('');
+  return '<div class="bill-exp-box">정기 예정 ' + won(b.pendingSum) + '원 — 아직 내역에 없어 예상 금액에 더했어요.' + rows
+    + '<br>카드 사용 ' + won(b.amount) + ' + 정기 예정 ' + won(b.pendingSum) + ' = <b>예상 ' + won(b.expect) + '원</b></div>';
+}
+
 function perfLiveHtml_(){
   var e = billEdit;
   if(!e) return "";
@@ -4964,6 +5074,7 @@ function renderBillSheet(){
   var h = '<div class="grab"></div>'
     + '<h3 class="ed-ttl">카드 결제 정보</h3>'
     + '<div class="ed-sub">' + esc(e.name) + ' · ' + esc(e.owner) + '<br>결제일과 월 목표 실적을 정하면 청구 예정액과 달성 여부를 카드 탭에 보여 드립니다.</div>'
+    + sheetPendHtml_(e.name)
     + '<div class="ed-lab">결제 방식</div>'
     + '<div class="seg" id="billMode">'
     +   '<button data-bm="credit" class="' + (e.mode === "credit" ? "on" : "") + '">신용카드</button>'
