@@ -687,22 +687,24 @@
   .calnav svg{width:12px;height:12px;}
   /* 아래: 이 달(주간이면 이 주) 전체 수입·지출 — 좌우 2칸 요약 박스, 라벨은 금액 왼쪽에 나란히
      · 각 칸의 내용은 칸 안 가로·세로 정가운데, 세로 구분선은 박스 위에서 아래까지 이어짐 */
-  .calmoney{display:flex;align-items:stretch;margin-top:5px;border-radius:12px;
-    background:#fff;box-shadow:inset 0 0 0 1px #E8E8ED,0 1px 2px rgba(17,24,39,.04);}
-  .calmoney .cm{flex:1 1 0;min-width:0;display:flex;flex-direction:column;
-    align-items:center;justify-content:center;gap:1px;padding:8px 8px 7px;}
-  .calmoney .cm.exp{border-left:1px solid #E3E3E9;}
-  .calmoney .cml{display:flex;align-items:baseline;justify-content:center;gap:6px;max-width:100%;}
-  .calmoney .mk{font-size:11px;font-weight:600;color:#8A9099;letter-spacing:-.01em;line-height:1.2;}
-  .calmoney .mv{font-size:clamp(16px,5vw,20px);font-weight:400;letter-spacing:-.022em;line-height:1.16;
+  /* 좌우 금액이 언제나 같은 줄에 오도록 2행 그리드 — 칸마다 따로 쌓지 않아 기기 글꼴이 달라도 어긋나지 않음 */
+  .calmoney{display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:auto;row-gap:1px;
+    align-content:center;justify-items:center;position:relative;margin-top:5px;padding:7px 8px 6px;
+    border-radius:12px;background:#fff;box-shadow:inset 0 0 0 1px #E8E8ED,0 1px 2px rgba(17,24,39,.04);}
+  .calmoney::before{content:"";position:absolute;left:50%;top:0;bottom:0;width:1px;margin-left:-.5px;
+    background:#E3E3E9;}
+  .calmoney > *{min-width:0;max-width:100%;}
+  .calmoney .cml{display:flex;align-items:center;justify-content:center;gap:6px;max-width:100%;}
+  .calmoney .mk{font-size:11px;font-weight:600;color:#8A9099;letter-spacing:-.01em;line-height:14px;}
+  .calmoney .mv{font-size:clamp(16px,5vw,20px);font-weight:400;letter-spacing:-.022em;line-height:23px;
     white-space:nowrap;font-variant-numeric:tabular-nums;}
   .calmoney .mv.pos{color:#4A82C4;}
   .calmoney .mv.neg{color:#D66868;}
   /* 지출 금액 바로 아래 — 일반 결제 · 정기 결제 분해 (지출 칸 가운데) */
   .calreg{text-align:center;font-size:clamp(9px,2.7vw,10.5px);font-weight:500;color:#8B9099;
-    letter-spacing:-.01em;line-height:1.3;white-space:nowrap;font-variant-numeric:tabular-nums;}
+    letter-spacing:-.01em;line-height:14px;white-space:nowrap;font-variant-numeric:tabular-nums;}
   .calreg .rg{font-weight:600;color:#6C727A;}
-  /* 수입 칸의 빈 자리 — 지출 칸의 일반·정기 줄과 높이를 맞춰 두 금액이 같은 줄에 오게 함 */
+  /* 수입 칸의 빈 자리 — 지출 칸의 일반·정기 줄과 같은 행을 차지해 두 금액을 한 줄에 붙여 둠 */
   .calreg.gh{visibility:hidden;}
   .calsub{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px;}
   .calseg{display:flex;gap:2px;padding:2.5px;background:#E2E2E7;border-radius:9px;flex:0 0 auto;}
@@ -723,7 +725,7 @@
     border-right:1px solid #ECEDF0;border-bottom:1px solid #ECEDF0;text-align:left;background:#fff;overflow:hidden;}
   .calcell:nth-child(7n){border-right:0;}
   .calcell.blank,.calcell.adj{background:#FCFCFD;}
-  .calcell.adj .n{color:#C4C7CE;font-weight:600;}
+  .calcell.adj .n{color:#C4C7CE;font-weight:500;}
   .calcell.today{background:#FFF1F0;}
   .calcell.sel{background:#EEF3FF;}
   .calcell.today.sel{background:#FFE7E3;}
@@ -731,16 +733,16 @@
   .calcell .wx{display:flex;align-items:center;flex:0 0 auto;}
   .calcell .wx svg{width:15px;height:15px;display:block;}
   .calcell .n,.wcell .n{display:inline-flex;align-items:center;justify-content:center;min-width:19px;height:19px;
-    padding:0 2px;font-size:12px;font-weight:600;color:#1A1A1C;letter-spacing:-.02em;line-height:1;
+    padding:0 2px;font-size:12.5px;font-weight:500;color:#1A1A1C;letter-spacing:-.02em;line-height:1;
     font-variant-numeric:tabular-nums;}
   .calcell.sun .n{color:#E5484D;}
   .calcell.sat .n{color:#2F6BFF;}
   .calcell.out .n{color:#C4C7CE;}
-  .calcell.today .n,.wcell.today .n{border:1.5px solid #333;border-radius:5px;background:#fff;font-weight:700;
+  .calcell.today .n,.wcell.today .n{border:1.5px solid #333;border-radius:5px;background:#fff;font-weight:600;
     min-width:21px;height:21px;padding:0 3px;color:#1A1A1C;}
   .calcell .dchips,.wcell .dchips{display:flex;flex-direction:column;gap:1.5px;min-width:0;}
-  .dchip{display:block;max-width:100%;border-radius:3px;padding:1px 3px;font-size:8.5px;font-weight:700;
-    letter-spacing:-.03em;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .dchip{display:block;max-width:100%;border-radius:3px;padding:1px 3px;font-size:9px;font-weight:500;
+    letter-spacing:-.025em;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
   /* 지출·수입 금액 바: 칸 너비에 꽉 차게, 글자는 왼쪽부터 (월간·주간 공통) */
   .dchip.out,.dchip.in{display:flex;align-items:center;justify-content:flex-start;width:100%;box-sizing:border-box;
     padding:1px 2px;text-align:left;}
@@ -751,7 +753,9 @@
     border-radius:1px;margin-right:2px;}
   .dchip.out::before{background:#F59E56;}
   .dchip.in::before{background:#3B82F6;}
-  .dchip.sch{background:#F0EAFE;color:#5B3FB8;border-left:2px solid #8B6BE0;}
+  /* 정기 지출(정기일정) 칩 — 배경·테두리·글자를 보라색으로 또렷하게 */
+  .dchip.sch{background:#F3EFFE;color:#6B3FA0;border:1px solid #D9CCFF;box-sizing:border-box;
+    padding:0 2px;font-weight:600;}
   .calcell .cdots{display:flex;gap:2px;margin-top:auto;justify-content:flex-end;height:4px;}
   .calcell .cdots i{display:block;width:4px;height:4px;border-radius:50%;}
 
@@ -816,17 +820,17 @@
   @media (max-width:370px){
     .calcell{min-height:70px;padding:3px;}
     .calcell .wx svg{width:13px;height:13px;}
-    .calcell .n,.wcell .n{font-size:11px;}
-    .dchip{font-size:7.6px;padding:1px 2px;}
+    .calcell .n,.wcell .n{font-size:11.5px;}
+    .dchip{font-size:8.3px;padding:1px 2px;}
     .calseg button{padding:5px 8px;font-size:10.5px;}
     .calym b{font-size:18px;}
     .calym span{font-size:13px;}
     .calnav{width:21px;}
-    .calmoney .mv{font-size:15.5px;}
+    .calmoney .mv{font-size:15.5px;line-height:19px;}
     .calmoney .mk{font-size:10px;}
-    .calmoney .cm{padding:6px 7px 5px;}
+    .calmoney{padding:6px 7px 5px;}
     .calmoney .cml{gap:5px;}
-    .calreg{font-size:8.8px;}
+    .calreg{font-size:8.8px;line-height:13px;}
   }
 
   .tx-ico.inc{background:#ECFDF5;color:#047857;}
@@ -2487,14 +2491,10 @@ function renderCalendar(){
     +     '<button class="calnav" data-cnav="1" aria-label="다음"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9.4 5.4 16 12l-6.6 6.6"/></svg></button>'
     +   '</div>'
     +   '<div class="calmoney" role="group" aria-label="' + (mode === "week" ? "이 주" : "이 달") + ' 전체 수입·지출">'
-    +     '<div class="cm inc">'
-    +       '<div class="cml"><span class="mk">수입</span><b class="mv pos">' + won(span.iAmt) + '원</b></div>'
-    +       '<div class="calreg gh" aria-hidden="true">&nbsp;</div>'
-    +     '</div>'
-    +     '<div class="cm exp">'
-    +       '<div class="cml"><span class="mk">지출</span><b class="mv neg">' + won(span.eAmt) + '원</b></div>'
-    +       '<div class="calreg">일반 <span class="rg">' + won(span.gen) + '</span> · 정기 <span class="rg">' + won(span.reg) + '</span></div>'
-    +     '</div>'
+    +     '<div class="cml"><span class="mk">수입</span><b class="mv pos">' + won(span.iAmt) + '원</b></div>'
+    +     '<div class="cml"><span class="mk">지출</span><b class="mv neg">' + won(span.eAmt) + '원</b></div>'
+    +     '<div class="calreg gh" aria-hidden="true">&nbsp;</div>'
+    +     '<div class="calreg">일반 <span class="rg">' + won(span.gen) + '</span> · 정기 <span class="rg">' + won(span.reg) + '</span></div>'
     +   '</div>'
     + '<div class="calsub">'
     +   '<div class="calseg">'

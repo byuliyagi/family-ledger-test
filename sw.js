@@ -5,7 +5,7 @@
      건너뛰고 항상 서버의 최신 index.html 을 받습니다(새 버전 즉시 반영).
    · Apps Script API(script.google.com)와 글꼴 CDN 등 바깥 요청은 절대 캐시하지 않고
      그대로 내보냅니다. 가계부 데이터는 항상 서버에서 새로 받습니다. */
-var VERSION = '20261213m';
+var VERSION = '20261213n';
 var CACHE = 'ledger-' + VERSION;
 var CORE = [
   './',
