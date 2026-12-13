@@ -862,6 +862,14 @@
   .sched-add{display:flex;align-items:center;justify-content:center;gap:4px;width:100%;margin-top:12px;
     padding:13px;border-radius:14px;background:#F2F4F6;font-size:12.5px;font-weight:800;color:var(--ink3);}
   .sched-add:active{background:#E9ECF1;}
+  /* 정기 일정 — 결제수단·카테고리 고르기 */
+  .ed-sel{position:relative;margin:0 14px;border-radius:12px;background:#F7F8FA;}
+  .ed-sel select{display:block;width:100%;height:44px;padding:0 34px 0 12px;font-family:inherit;
+    font-size:13.5px;font-weight:700;letter-spacing:-.02em;color:var(--ink);background:transparent;
+    border:0;border-radius:12px;-webkit-appearance:none;appearance:none;}
+  .ed-sel select:focus{outline:none;}
+  .ed-sel:after{content:"";position:absolute;right:16px;top:50%;width:7px;height:7px;margin-top:-5px;
+    border-right:1.7px solid #8B95A1;border-bottom:1.7px solid #8B95A1;transform:rotate(45deg);pointer-events:none;}
 
   /* ── 내역 검색 ── */
   .srch{padding:13px 14px 12px;margin-bottom:10px;}
@@ -1326,7 +1334,7 @@ var SAMPLE = {
     {row:2, date:"2026-01-25", owner:"사용자1", item:"샘플 수입", amount:1000000, memo:""}
   ],
   schedules: [
-    {id:"S1", name:"샘플 일정", kind:"지출", day:1, amount:10000, owner:"공동", memo:"", active:true}
+    {id:"S1", name:"샘플 일정", kind:"지출", day:1, amount:10000, owner:"공동", memo:"", pay:"현금", cat:"관리비", active:true}
   ],
   now: "2026-01-31"
 };
@@ -1340,7 +1348,7 @@ var state = {
   cards: [],
   tx: [],
   income: [],            // 수입내역: { row, date, owner, item, amount, memo }
-  schedules: [],         // 정기일정: { id, name, kind, day(0=말일), amount, owner, memo, active }
+  schedules: [],         // 정기일정: { id, name, kind, day(0=말일), amount, owner, memo, pay, cat, active }
   month: "",
   tab: "calendar",
   filter: "전체",        // 1차 메뉴: 전체 | 소유자별
@@ -2685,6 +2693,8 @@ function normalizeSchedules_(list){
       amount: Math.max(0, Number(s.amount) || 0),
       owner: OWNER_ORDER.indexOf(String(s.owner || "")) >= 0 ? String(s.owner) : "공동",
       memo: String(s.memo || "").trim(),
+      pay: String(s.pay || "").trim(),     // 결제수단 — 카드 이름(현대카드·현금·공동·이체 …)
+      cat: String(s.cat || "").trim(),     // 카테고리 — 거래내역과 같은 지출 카테고리 이름
       active: s.active !== false
     });
   });
@@ -2714,7 +2724,61 @@ function schedWhen_(s){
   return s.day ? "매월 " + s.day + "일" : "매월 말일";
 }
 function schedMetaText_(s){
-  return schedWhen_(s) + " · " + s.owner + (s.memo ? " · " + s.memo : "");
+  var bits = [schedWhen_(s), s.owner];
+  if(s.pay) bits.push(s.pay);
+  if(s.cat) bits.push(s.cat);
+  if(s.memo) bits.push(s.memo);
+  return bits.join(" · ");
+}
+/* 관리 목록 한 줄 — 결제수단·카테고리까지 (메모는 상세에서만) */
+function schedListMeta_(s){
+  var bits = [schedWhen_(s), s.owner];
+  if(s.pay) bits.push(s.pay);
+  if(s.cat) bits.push(s.cat);
+  if(s.active === false) bits.push("숨김");
+  return bits.join(" · ");
+}
+/* 결제수단 선택지 — 거래내역과 같은 카드 목록(현금·공동·이체 포함), 소유자별 묶음 */
+function schedPayOptions_(cur){
+  var c = String(cur || "").trim(), names = [];
+  var h = '<option value=""' + (!c ? " selected" : "") + '>선택 안 함</option>';
+  OWNER_ORDER.forEach(function(o){
+    var cs = cardsOfOwner(o);
+    if(!cs.length) return;
+    h += '<optgroup label="' + esc(o) + '">';
+    cs.forEach(function(card){
+      names.push(card.name);
+      h += '<option value="' + esc(card.name) + '"' + (c === card.name ? " selected" : "") + '>' + esc(card.name) + '</option>';
+    });
+    h += '</optgroup>';
+  });
+  if(c && names.indexOf(c) < 0) h += '<option value="' + esc(c) + '" selected>' + esc(c) + ' (지난 설정)</option>';
+  return h;
+}
+/* 카테고리 선택지 — 사용 중인 지출 카테고리를 그룹별로 묶습니다. */
+function schedCatOptions_(cur){
+  var c = String(cur || "").trim(), names = [], list = sortedCats(true);
+  var order = GROUPS.map(function(g){ return g.name; });
+  var gs = [];
+  list.forEach(function(x){ var g = String(x.group || ""); if(gs.indexOf(g) < 0) gs.push(g); });
+  gs.sort(function(a, b){
+    var ia = order.indexOf(a), ib = order.indexOf(b);
+    if(ia < 0) ia = 99; if(ib < 0) ib = 99;
+    return ia - ib;
+  });
+  var h = '<option value=""' + (!c ? " selected" : "") + '>선택 안 함</option>';
+  gs.forEach(function(g){
+    var cs = list.filter(function(x){ return String(x.group || "") === g; });
+    if(!cs.length) return;
+    h += '<optgroup label="' + esc(g || "그 밖") + '">';
+    cs.forEach(function(x){
+      names.push(x.name);
+      h += '<option value="' + esc(x.name) + '"' + (c === x.name ? " selected" : "") + '>' + esc(x.name) + '</option>';
+    });
+    h += '</optgroup>';
+  });
+  if(c && names.indexOf(c) < 0) h += '<option value="' + esc(c) + '" selected>' + esc(c) + ' (지난 설정)</option>';
+  return h;
 }
 /* 이번 달에 이미 반영됐는지 — 같은 날·같은 금액에 이름이나 메모가 걸리는 항목이 있으면 반영됨 */
 function schedApplied_(s){
@@ -2759,7 +2823,7 @@ function schedRowsHtml_(d, withApply){
   h += '</div>';
   return h;
 }
-/* 반영 → 입력 화면을 그 날짜·금액·이름으로 채워 엽니다(카테고리는 직접 고름). */
+/* 반영 → 입력 화면을 그 날짜·금액·이름에 더해 결제수단·카테고리까지 채워 엽니다. */
 function applysched_(id){
   var s = findSched_(id);
   if(!s) return;
@@ -2777,8 +2841,20 @@ function applysched_(id){
     else if(s.name.indexOf("부수입") >= 0) item = "부수입";
     state.form.item = item;
   } else {
-    var c = cardsOfOwner(s.owner)[0];
-    state.form.card = c ? c.name : "";
+    var card = s.pay ? findCard(s.pay) : null;
+    if(card){
+      state.form.owner = card.owner;
+      state.form.card = card.name;
+    } else {
+      var c = cardsOfOwner(s.owner)[0];
+      state.form.card = c ? c.name : "";
+    }
+    var cat = String(s.cat || "").trim();
+    if(cat && (state.categories || []).indexOf(cat) >= 0){
+      state.form.category = cat;
+      var cm = catMeta(cat);
+      if(cm.group) state.form.grp = cm.group;
+    }
   }
   closeSheet();
   if(state.tab !== "add") switchTab("add");
@@ -2805,13 +2881,13 @@ function renderSchedSheet(){
   var list = state.schedules || [];
   var h = '<div class="grab"></div>'
     + '<h3>정기 일정</h3>'
-    + '<div class="ed-sub">급여일·카드 결제일·관리비처럼 매달 같은 날 반복되는 일정을 달력에 표시합니다.<br>그날 상세에서 <b>이번 달 반영</b>을 누르면 금액·날짜가 채워진 입력 화면이 열립니다.</div>';
+    + '<div class="ed-sub">급여일·카드 결제일·관리비처럼 매달 같은 날 반복되는 일정을 달력에 표시합니다.<br>그날 상세에서 <b>이번 달 반영</b>을 누르면 금액·날짜·결제수단·카테고리가 채워진 입력 화면이 열립니다.</div>';
   if(list.length){
     list.forEach(function(s){
       var inKind = s.kind === "수입";
       h += '<button class="sched-item" data-edit="' + esc(s.id) + '">'
         +   '<span class="sched-k ' + (inKind ? "in" : "out") + '">' + (inKind ? "수입" : "지출") + '</span>'
-        +   '<span class="nm">' + esc(s.name) + '<small>' + esc(schedWhen_(s)) + ' · ' + esc(s.owner) + (s.active === false ? ' · 숨김' : '') + '</small></span>'
+        +   '<span class="nm">' + esc(s.name) + '<small>' + esc(schedListMeta_(s)) + '</small></span>'
         +   (s.amount ? '<span class="amt">' + won(s.amount) + '원</span>' : '')
         + '</button>';
     });
@@ -2831,10 +2907,11 @@ function startSchedDraft_(id){
   var s = id ? findSched_(id) : null;
   schedDraft = s ? {
     id: s.id, name: s.name, kind: s.kind, day: s.day,
-    amount: s.amount, owner: s.owner, memo: s.memo, active: s.active !== false
+    amount: s.amount, owner: s.owner, memo: s.memo, pay: s.pay || "", cat: s.cat || "",
+    active: s.active !== false
   } : {
     id: "S" + (new Date()).getTime(), name: "", kind: "지출", day: 1,
-    amount: 0, owner: "공동", memo: "", active: true
+    amount: 0, owner: "공동", memo: "", pay: "", cat: "", active: true
   };
   schedMode = "edit";
   renderSchedSheet();
@@ -2843,7 +2920,7 @@ function renderSchedForm_(panel){
   var d = schedDraft;
   var h = '<div class="grab"></div>'
     + '<h3>' + (findSched_(d.id) ? "정기 일정 수정" : "정기 일정 추가") + '</h3>'
-    + '<div class="ed-sub">매달 같은 날 반복되는 일정을 적어 두면 달력과 그날 상세에 표시돼요.</div>'
+    + '<div class="ed-sub">매달 같은 날 반복되는 일정을 적어 두면 달력과 그날 상세에 표시돼요.<br>결제수단·카테고리를 넣어 두면 <b>이번 달 반영</b> 때 그대로 채워져요.</div>'
     + '<div class="ed-lab">일정명</div>'
     + '<div class="ed-memo" style="padding:4px 14px"><input id="schedName" maxlength="40" placeholder="예: 급여일, 아파트 관리비, 현대카드 결제일" value="' + esc(d.name) + '" style="width:100%;min-height:44px;font-size:14px;font-weight:600;font-family:inherit;background:transparent;border:0"></div>'
     + '<div class="ed-lab">구분</div>'
@@ -2863,6 +2940,12 @@ function renderSchedForm_(panel){
     + '<div class="seg" id="schedOwner">'
     +   OWNER_ORDER.map(function(o){ return '<button data-o="' + esc(o) + '" class="own' + ownerIdx(o) + (d.owner === o ? " on" : "") + '">' + esc(o) + '</button>'; }).join('')
     + '</div>'
+    + (d.kind === "지출"
+        ? '<div class="ed-lab">결제수단</div>'
+          + '<div class="ed-sel"><select id="schedPay">' + schedPayOptions_(d.pay) + '</select></div>'
+          + '<div class="ed-lab">카테고리</div>'
+          + '<div class="ed-sel"><select id="schedCat">' + schedCatOptions_(d.cat) + '</select></div>'
+        : '<div style="margin:0 14px 2px;font-size:11px;font-weight:600;color:var(--sub);letter-spacing:-.01em">수입 일정은 결제수단·카테고리를 쓰지 않아요.</div>')
     + '<div class="ed-lab">메모 (선택)</div>'
     + '<div class="ed-memo"><textarea id="schedMemo" rows="2" maxlength="120" placeholder="예: 자동이체">' + esc(d.memo) + '</textarea></div>'
     + '<div class="ed-btns">'
@@ -2891,6 +2974,10 @@ function renderSchedForm_(panel){
   };
   var mm = document.getElementById("schedMemo");
   if(mm) mm.oninput = function(){ schedDraft.memo = this.value; };
+  var sp = document.getElementById("schedPay");
+  if(sp) sp.onchange = function(){ schedDraft.pay = this.value; };
+  var sc = document.getElementById("schedCat");
+  if(sc) sc.onchange = function(){ schedDraft.cat = this.value; };
 
   panel.onclick = function(e){
     var b = e.target.closest("button"); if(!b) return;
@@ -2905,9 +2992,10 @@ function renderSchedForm_(panel){
       return;
     }
     if(b.hasAttribute("data-k")){
-      schedDraft.kind = b.getAttribute("data-k");
-      var ks = panel.querySelectorAll("#schedKind button");
-      for(var j = 0; j < ks.length; j++) ks[j].classList.toggle("on", ks[j] === b);
+      var kk = b.getAttribute("data-k");
+      if(schedDraft.kind === kk) return;
+      schedDraft.kind = kk;
+      renderSchedSheet();   // 지출 ↔ 수입: 결제수단·카테고리 칸을 보이거나 숨깁니다
       return;
     }
     if(b.hasAttribute("data-o")){
@@ -2922,10 +3010,13 @@ function saveSchedDraft_(){
   if(!d) return;
   if(!String(d.name || "").trim()){ toast("일정명을 입력해 주세요"); return; }
   var list = (state.schedules || []).slice();
+  var inKind = d.kind === "수입";
   var item = {
-    id: d.id, name: String(d.name).trim(), kind: d.kind === "수입" ? "수입" : "지출",
+    id: d.id, name: String(d.name).trim(), kind: inKind ? "수입" : "지출",
     day: Number(d.day) || 0, amount: Number(d.amount) || 0, owner: d.owner || "공동",
-    memo: String(d.memo || "").trim(), active: true
+    memo: String(d.memo || "").trim(), active: true,
+    pay: inKind ? "" : String(d.pay || "").trim(),
+    cat: inKind ? "" : String(d.cat || "").trim()
   };
   var at = -1;
   list.forEach(function(x, i){ if(String(x.id) === String(d.id)) at = i; });
