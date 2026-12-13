@@ -6069,9 +6069,10 @@ if("serviceWorker" in navigator && location.protocol === "https:" && /(^|\.)gith
       { t: "‘앱 설치’ 또는 ‘홈 화면에 추가’", d: "메뉴에서 <b>앱 설치</b>(홈 화면에 추가)를 선택하세요." },
       { t: "‘설치’ 누르기", d: "홈 화면에 아이콘이 생기고 알림 없이 앱처럼 열립니다." }
     ];
+    // PC(데스크톱) 브라우저 — 설치 프롬프트가 없는 경우 메뉴 안내
     return [
-      { t: "브라우저 메뉴 열기", d: "주소창 오른쪽의 메뉴를 열어 주세요." },
-      { t: "‘앱 설치’ 또는 ‘홈 화면에 추가’", d: "설치를 선택하세요." }
+      { t: "브라우저 메뉴 열기", d: "주소창 오른쪽의 <b>⋮</b> 또는 설치 아이콘을 눌러 주세요." },
+      { t: "‘앱 설치’ 선택", d: "‘앱 설치’(또는 ‘홈 화면에 추가’)를 고르면 새 창에서 앱처럼 열립니다." }
     ];
   }
 
@@ -6154,7 +6155,8 @@ if("serviceWorker" in navigator && location.protocol === "https:" && /(^|\.)gith
   function syncBtn(){
     var b = document.getElementById("btnInstall");
     if(!b) return;
-    var show = !installed && !standalone() && (!!deferred || isIOS || isAndroid || inApp);
+    var isDesktop = !isIOS && !isAndroid && !inApp;
+    var show = !installed && !standalone() && (!!deferred || isIOS || isAndroid || inApp || isDesktop);
     b.classList.toggle("on", show);
     document.body.classList.toggle("need-install", show);
   }
