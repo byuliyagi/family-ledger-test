@@ -685,21 +685,23 @@
     color:#A2A9B4;flex:0 0 auto;}
   .calnav:active{background:rgba(0,0,0,.07);color:#48484C;}
   .calnav svg{width:12px;height:12px;}
-  /* 아래: 이 달(주간이면 이 주) 전체 수입·지출 — 좌우 2단 큰 금액 */
-  .calmoney{display:flex;align-items:flex-end;gap:10px;margin-top:4px;}
-  .calmoney .cm{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:1px;
-    align-items:flex-start;text-align:left;}
-  .calmoney .cm.exp{align-items:flex-end;text-align:right;}
-  .calmoney .mk{font-size:10.5px;font-weight:700;color:#8E959F;letter-spacing:-.01em;line-height:1.2;}
-  .calmoney .mv{font-size:clamp(17px,5.4vw,22px);font-weight:800;letter-spacing:-.05em;line-height:1.12;
+  /* 아래: 이 달(주간이면 이 주) 전체 수입·지출 — 좌우 2칸 요약 박스, 라벨은 금액 왼쪽에 나란히 */
+  .calmoney{display:flex;flex-direction:column;margin-top:5px;border-radius:12px;
+    background:#fff;box-shadow:inset 0 0 0 1px #E8E8ED,0 1px 2px rgba(17,24,39,.04);}
+  .calmoney .cmrow{display:flex;align-items:stretch;padding:9px 0 4px;}
+  .calmoney .cm{flex:1 1 0;min-width:0;display:flex;align-items:baseline;gap:6px;padding:0 11px;}
+  .calmoney .cm.inc{justify-content:flex-start;}
+  .calmoney .cm.exp{justify-content:flex-end;border-left:1px solid #E3E3E9;}
+  .calmoney .mk{font-size:11px;font-weight:600;color:#8A9099;letter-spacing:-.01em;line-height:1.2;}
+  .calmoney .mv{font-size:clamp(16px,5vw,20px);font-weight:400;letter-spacing:-.022em;line-height:1.16;
     white-space:nowrap;font-variant-numeric:tabular-nums;}
-  .calmoney .mv.pos{color:#1D63B8;}
-  .calmoney .mv.neg{color:#D93025;}
-  /* 지출 금액 바로 아래 — 일반 결제 · 정기 결제 분해 */
-  .calreg{margin-top:2px;text-align:right;font-size:clamp(8.5px,2.6vw,10px);font-weight:700;color:#7C7C82;
-    letter-spacing:-.02em;line-height:1.3;white-space:nowrap;font-variant-numeric:tabular-nums;}
-  .calreg .rg{font-weight:800;color:#5F636B;}
-  .calsub{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:7px;}
+  .calmoney .mv.pos{color:#4A82C4;}
+  .calmoney .mv.neg{color:#D66868;}
+  /* 지출 금액 바로 아래 — 일반 결제 · 정기 결제 분해 (요약 박스 안 우측) */
+  .calreg{padding:0 11px 9px;text-align:right;font-size:clamp(9px,2.7vw,10.5px);font-weight:500;color:#8B9099;
+    letter-spacing:-.01em;line-height:1.3;white-space:nowrap;font-variant-numeric:tabular-nums;}
+  .calreg .rg{font-weight:600;color:#6C727A;}
+  .calsub{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px;}
   .calseg{display:flex;gap:2px;padding:2.5px;background:#E2E2E7;border-radius:9px;flex:0 0 auto;}
   .calseg button{padding:5px 10px;border-radius:7px;font-size:11px;font-weight:800;color:#6C6C72;letter-spacing:-.03em;}
   .calseg button.on{background:#fff;color:#161618;box-shadow:0 1px 3px rgba(0,0,0,.13);}
@@ -817,9 +819,10 @@
     .calym b{font-size:18px;}
     .calym span{font-size:13px;}
     .calnav{width:21px;}
-    .calmoney .mv{font-size:17px;}
+    .calmoney .mv{font-size:15.5px;}
     .calmoney .mk{font-size:10px;}
-    .calreg{font-size:8.6px;}
+    .calmoney .cm{padding:0 9px;gap:5px;}
+    .calreg{padding:0 9px 8px;font-size:8.8px;}
   }
 
   .tx-ico.inc{background:#ECFDF5;color:#047857;}
@@ -2480,10 +2483,12 @@ function renderCalendar(){
     +     '<button class="calnav" data-cnav="1" aria-label="다음"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9.4 5.4 16 12l-6.6 6.6"/></svg></button>'
     +   '</div>'
     +   '<div class="calmoney" role="group" aria-label="' + (mode === "week" ? "이 주" : "이 달") + ' 전체 수입·지출">'
-    +     '<div class="cm inc"><span class="mk">수입</span><b class="mv pos">' + won(span.iAmt) + '원</b></div>'
-    +     '<div class="cm exp"><span class="mk">지출</span><b class="mv neg">' + won(span.eAmt) + '원</b></div>'
+    +     '<div class="cmrow">'
+    +       '<div class="cm inc"><span class="mk">수입</span><b class="mv pos">' + won(span.iAmt) + '원</b></div>'
+    +       '<div class="cm exp"><span class="mk">지출</span><b class="mv neg">' + won(span.eAmt) + '원</b></div>'
+    +     '</div>'
+    +     '<div class="calreg">일반 <span class="rg">' + won(span.gen) + '</span> · 정기 <span class="rg">' + won(span.reg) + '</span></div>'
     +   '</div>'
-    +   '<div class="calreg">일반 <span class="rg">' + won(span.gen) + '</span> · 정기 <span class="rg">' + won(span.reg) + '</span></div>'
     + '<div class="calsub">'
     +   '<div class="calseg">'
     +     '<button data-cmode="month" class="' + (mode === "month" ? "on" : "") + '">월간</button>'
