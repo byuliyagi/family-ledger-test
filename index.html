@@ -7,10 +7,10 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="우리 가계부">
-<meta name="application-name" content="우리집 가계부">
+<meta name="apple-mobile-web-app-title" content="꿀복이 가계부">
+<meta name="application-name" content="꿀복이 가계부">
 <meta name="theme-color" content="#F4F6F9">
-<title>우리 가계부</title>
+<title>꿀복이 가계부</title>
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
@@ -107,6 +107,25 @@
   body[data-tab="cards"] .cupd-pill{display:inline-flex;}
   .cupd-pill.pending{background:#FFF7ED;color:#C2410C;box-shadow:inset 0 0 0 1px #FED7AA;}
   .cupd-pill.pending svg{color:#F97316;}
+  /* ── 상단 「앱 설치」 버튼(홈 화면에 추가) ──
+     · 일반 브라우저로 열었을 때만 보이고, 홈 화면 앱으로 열면(standalone) 숨깁니다.
+     · 430px 미만에서는 너비가 좁아 제목과 겹치므로 아이콘만 남깁니다. */
+  .inst-pill{display:none;align-items:center;gap:4px;flex:0 0 auto;background:#1E40AF;color:#fff;
+    border-radius:999px;padding:7px 9px;font-size:11px;font-weight:800;letter-spacing:-.02em;
+    white-space:nowrap;box-shadow:0 2px 8px rgba(30,64,175,.22);transition:transform .12s ease,background .12s ease;}
+  .inst-pill.on{display:inline-flex;}
+  .inst-pill:active{transform:scale(.96);background:#1B3A9E;}
+  .inst-pill svg{width:12px;height:12px;flex:0 0 12px;}
+  @media (max-width:429px){
+    .inst-pill{padding:7px 8px;gap:0;}
+    .inst-pill .ip-full{display:none;}
+  }
+  /* 아주 좁은 화면(≤389px): 다른 탭은 제목(요약·내역·카드)이 짧아 자리가 없어
+     설치 버튼을 달력(첫 화면)에만 보이고, 「정기 일정」은 아이콘만 보입니다. */
+  @media (max-width:389px){
+    body:not([data-tab="calendar"]) .inst-pill{display:none;}
+    body.need-install .sched-pill>span{display:none;}
+  }
 
   main{padding:8px 16px 4px;}
   .grid{display:flex;flex-direction:column;gap:18px;}
@@ -541,6 +560,25 @@
   .month-item:last-child{border-bottom:0;}
   .month-item.on{color:var(--ink);font-weight:800;}
   .month-item .amt{font-size:13px;font-weight:600;color:var(--sub);}
+
+  /* ── 앱 설치(홈 화면 추가) 안내 시트 ── */
+  .pwa-steps{margin-top:2px;}
+  .pwa-step{display:flex;gap:10px;padding:11px 0;border-top:1px solid var(--line);}
+  .pwa-step:first-child{border-top:0;padding-top:4px;}
+  .pwa-step .pw-n{flex:0 0 22px;width:22px;height:22px;border-radius:50%;background:#EEF2FF;color:#1E3A8A;
+    font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center;margin-top:1px;}
+  .pwa-step .pw-tx{flex:1;min-width:0;}
+  .pwa-step .pw-t1{font-size:13px;font-weight:800;color:var(--ink2);letter-spacing:-.02em;line-height:1.4;}
+  .pwa-step .pw-t2{margin-top:3px;font-size:11.5px;font-weight:600;color:var(--sub);line-height:1.6;letter-spacing:-.01em;}
+  .pwa-step .pw-t2 b{color:var(--ink3);font-weight:800;}
+  .pwa-note{margin:12px 0 0;font-size:11px;font-weight:600;color:var(--sub2);line-height:1.6;letter-spacing:-.01em;}
+  .pwa-acts{display:flex;gap:8px;margin-top:16px;}
+  .pwa-acts button{flex:1;height:48px;border-radius:16px;font-size:14px;font-weight:800;
+    letter-spacing:-.02em;display:flex;align-items:center;justify-content:center;gap:5px;}
+  .pwa-acts button:active{transform:scale(.985);}
+  .pwa-acts .ghost{background:#F2F4F6;color:var(--ink3);}
+  .pwa-acts .solid{background:#1E40AF;color:#fff;box-shadow:0 8px 18px rgba(30,64,175,.22);}
+  .pwa-acts .solid svg{width:14px;height:14px;}
 
   /* ── 내역 수정 시트 ── */
   .tx[data-tx]{cursor:pointer;-webkit-tap-highlight-color:rgba(25,31,40,.05);}
@@ -990,6 +1028,10 @@
           <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
           <span id="monthLabel">2026년 11월</span>
           <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>
+        </button>
+        <button class="inst-pill" id="btnInstall" aria-label="앱 설치" title="홈 화면에 가계부 앱 추가">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.4v10.2"/><path d="M8.2 9.8 12 13.6l3.8-3.8"/><path d="M4.6 15.4V19h14.8v-3.6"/></svg>
+          <span class="ip-full">앱 설치</span>
         </button>
       </div>
     </div>
@@ -5963,6 +6005,192 @@ if("serviceWorker" in navigator && location.protocol === "https:" && /(^|\.)gith
     navigator.serviceWorker.register("./sw.js").catch(function(){});
   });
 }
+</script>
+<script>
+/* ══════════════════════════════════════════════════════════════════
+   홈 화면에 앱 설치 — 상단 「앱 설치」 버튼 + 안내 시트
+
+   · 안드로이드·크롬: beforeinstallprompt 를 잡아 두었다가 버튼을 누르면
+     바로 설치 창(prompt)을 띄웁니다.
+   · iOS Safari: 공유 → 홈 화면에 추가 3단계 안내
+   · 카톡·밴드 등 인앱브라우저: 브라우저로 열기 안내 + 링크 복사
+   · 홈 화면 앱(standalone)으로 열렸거나 설치를 마치면 버튼을 숨깁니다.
+   · 첫 화면을 가리는 자동 팝업은 띄우지 않습니다(버튼을 눌렀을 때만).
+   ══════════════════════════════════════════════════════════════════ */
+(function(){
+  var ua = navigator.userAgent || "";
+  var isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  var isAndroid = /Android/i.test(ua);
+  var isSamsung = /SamsungBrowser/i.test(ua);
+  var isFirefox = /FxiOS|Firefox/i.test(ua);
+  var inApp = /KAKAOTALK|NAVER|BAND|Instagram|FBAN|FBAV|FB_IAB|Line\/|Daum|everytime|Twitter/i.test(ua);
+  var inAppName = /KAKAOTALK/i.test(ua) ? "카카오톡" :
+    /BAND/i.test(ua) ? "네이버 밴드" :
+      /Instagram/i.test(ua) ? "인스타그램" :
+        /NAVER/i.test(ua) ? "네이버" : (inApp ? "앱 안의 브라우저" : "");
+
+  var deferred = null;      // beforeinstallprompt 이벤트
+  var installed = false;    // 방금 설치를 마쳤거나 앱으로 열려 있음
+
+  function mq(q){ try { return !!(window.matchMedia && window.matchMedia(q).matches); } catch(e){ return false; } }
+  function standalone(){
+    return mq("(display-mode: standalone)") || mq("(display-mode: fullscreen)") ||
+      mq("(display-mode: minimal-ui)") || navigator.standalone === true;
+  }
+
+  function ic(kind){
+    if(kind === "add") return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>';
+    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.4v10.2"/><path d="M8.2 9.8 12 13.6l3.8-3.8"/><path d="M4.6 15.4V19h14.8v-3.6"/></svg>';
+  }
+
+  /* 단계별 안내 문구 */
+  function steps(){
+    if(inApp) return [
+      { t: inAppName + "에서 나와 Safari/Chrome으로 열기",
+        d: "오른쪽 위 <b>⋯</b> 또는 <b>공유</b> → <b>다른 브라우저로 열기</b>(Safari로 열기)를 눌러 주세요." },
+      { t: "브라우저에서 다시 이 화면 열기",
+        d: "아래 <b>링크 복사</b>로 주소를 복사해 Safari/Chrome 주소창에 붙여 넣어도 됩니다." },
+      { t: "홈 화면에 추가",
+        d: isIOS ? "Safari <b>공유</b>(□↑) → <b>홈 화면에 추가</b> → <b>추가</b>"
+                : "Chrome <b>⋮</b> → <b>앱 설치</b> 또는 <b>홈 화면에 추가</b>" }
+    ];
+    if(isIOS) return [
+      { t: "Safari 공유 버튼 누르기", d: "화면 아래(또는 위)의 <b>공유</b> 버튼 □↑ 을 눌러 주세요." },
+      { t: "‘홈 화면에 추가’ 선택", d: "목록을 조금 내리면 <b>홈 화면에 추가</b>가 있어요." },
+      { t: "오른쪽 위 ‘추가’ 누르기", d: "홈 화면에 아이콘이 생기고, 앱처럼 전체 화면으로 열립니다." }
+    ];
+    if(deferred) return [
+      { t: "아래 「앱 설치」 누르기", d: "설치 창이 바로 뜹니다." },
+      { t: "‘설치’ 선택", d: "홈 화면에 아이콘이 생기고 앱처럼 전체 화면으로 열립니다." }
+    ];
+    if(isAndroid) return [
+      { t: (isSamsung ? "Samsung 인터넷" : isFirefox ? "Firefox" : "Chrome") + " 메뉴 열기",
+        d: "오른쪽 위 <b>⋮</b>(또는 ≡)를 눌러 주세요." },
+      { t: "‘앱 설치’ 또는 ‘홈 화면에 추가’", d: "메뉴에서 <b>앱 설치</b>(홈 화면에 추가)를 선택하세요." },
+      { t: "‘설치’ 누르기", d: "홈 화면에 아이콘이 생기고 알림 없이 앱처럼 열립니다." }
+    ];
+    return [
+      { t: "브라우저 메뉴 열기", d: "주소창 오른쪽의 메뉴를 열어 주세요." },
+      { t: "‘앱 설치’ 또는 ‘홈 화면에 추가’", d: "설치를 선택하세요." }
+    ];
+  }
+
+  function copyLink(){
+    var url = location.origin + location.pathname;
+    var done = function(){ if(typeof toast === "function") toast("주소를 복사했어요. 브라우저 주소창에 붙여 넣어 주세요"); };
+    var fallback = function(){
+      try{
+        var ta = document.createElement("textarea");
+        ta.value = url; ta.setAttribute("readonly", "");
+        ta.style.cssText = "position:fixed;top:0;left:0;opacity:0;";
+        document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0, url.length);
+        var ok = document.execCommand("copy");
+        document.body.removeChild(ta);
+        if(ok) done(); else if(typeof toast === "function") toast("주소: " + url);
+      } catch(e){ if(typeof toast === "function") toast("주소: " + url); }
+    };
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(url).then(done).catch(fallback);
+    } else fallback();
+  }
+
+  function openInstallSheet(){
+    var panel = document.getElementById("sheetPanel");
+    if(!panel || typeof openSheetEl !== "function") return;
+    panel.classList.remove("ed-panel");
+    panel.classList.remove("bill-panel");
+    var list = steps().map(function(s, i){
+      return '<div class="pwa-step"><span class="pw-n">' + (i + 1) + '</span><div class="pw-tx">' +
+        '<div class="pw-t1">' + s.t + '</div><div class="pw-t2">' + s.d + '</div></div></div>';
+    }).join("");
+    var acts = "";
+    if(inApp) acts += '<button type="button" class="ghost" data-pwa="copy">링크 복사</button>';
+    if(deferred) acts += '<button type="button" class="solid" data-pwa="install">' + ic("add") + '앱 설치</button>';
+    if(!acts) acts = '<button type="button" class="ghost" data-pwa="close">닫기</button>';
+    var note = inApp ? '<p class="pwa-note">이 기기에서 처음 여는 경우 접속 토큰을 한 번 더 입력해야 할 수 있어요.</p>' : "";
+    panel.innerHTML =
+      '<div class="grab"></div>' +
+      '<h3>홈 화면에 추가하면 앱처럼 써요</h3>' +
+      '<p class="sheet-sub">' + (inApp ? inAppName + ' 안에서는 설치가 안 돼요. 브라우저로 열고 3단계면 됩니다.'
+        : isIOS ? 'Safari에서 3단계면 홈 화면에 아이콘이 생깁니다.' : '1분이면 끝나요.') + '</p>' +
+      '<div class="pwa-steps">' + list + '</div>' +
+      '<div class="pwa-acts">' + acts + '</div>' + note;
+    openSheetEl();
+    panel.onclick = function(e){
+      var b = e.target.closest("[data-pwa]");
+      if(!b) return;
+      var act = b.getAttribute("data-pwa");
+      if(act === "install") doPrompt();
+      else if(act === "copy") copyLink();
+      else if(act === "close") closeSheet();
+    };
+  }
+
+  function doPrompt(){
+    if(!deferred){ openInstallSheet(); return; }
+    var d = deferred;
+    deferred = null;
+    try{
+      d.prompt();
+      var choice = d.userChoice;
+      if(choice && choice.then){
+        choice.then(function(res){
+          var accepted = !!(res && res.outcome === "accepted");
+          if(typeof closeSheet === "function") closeSheet();
+          if(accepted){
+            installed = true; syncBtn();
+            if(typeof toast === "function") toast("앱을 설치하는 중이에요");
+          } else if(typeof toast === "function"){
+            toast("나중에 상단의 「앱 설치」 버튼으로 다시 할 수 있어요");
+          }
+          syncBtn();
+        });
+      } else {
+        if(typeof closeSheet === "function") closeSheet();
+      }
+    } catch(e){ openInstallSheet(); }
+  }
+
+  function syncBtn(){
+    var b = document.getElementById("btnInstall");
+    if(!b) return;
+    var show = !installed && !standalone() && (!!deferred || isIOS || isAndroid || inApp);
+    b.classList.toggle("on", show);
+    document.body.classList.toggle("need-install", show);
+  }
+
+  function init(){
+    var b = document.getElementById("btnInstall");
+    if(!b) return;
+    b.onclick = function(){ if(deferred) doPrompt(); else openInstallSheet(); };
+
+    window.addEventListener("beforeinstallprompt", function(e){
+      e.preventDefault();
+      deferred = e;
+      syncBtn();
+    });
+    window.addEventListener("appinstalled", function(){
+      installed = true;
+      deferred = null;
+      syncBtn();
+      if(typeof closeSheet === "function") closeSheet();
+      if(typeof toast === "function") toast("홈 화면에 앱을 추가했어요");
+    });
+    try{
+      var m = window.matchMedia("(display-mode: standalone)");
+      if(m && m.addEventListener) m.addEventListener("change", syncBtn);
+      else if(m && m.addListener) m.addListener(syncBtn);
+    } catch(e){}
+    window.addEventListener("pageshow", syncBtn);
+
+    syncBtn();
+    setTimeout(syncBtn, 800);
+    setTimeout(syncBtn, 2500);
+  }
+
+  if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
+  else init();
+})();
 </script>
 </body>
 </html>
