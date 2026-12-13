@@ -1,4 +1,4 @@
-/* 우리집 가계부 — service worker (v20261213m)
+/* 우리집 가계부 — service worker (v20261213n)
    · 정적 파일(아이콘·매니페스트)만 캐시합니다.
    · 화면(HTML)은 네트워크 우선 → 4초 안에 못 받으면 캐시로 엽니다.
      HTML 요청은 cache:'no-store' 로 보내 브라우저 HTTP 캐시(GitHub Pages 10분)를
