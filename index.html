@@ -931,11 +931,27 @@
   .bill-exp{margin-top:5px;font-size:10.5px;font-weight:700;color:#9A3412;letter-spacing:-.01em;
     white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
   .bill-exp b{font-weight:800;color:#C2410C;}
+  /* 이미 청구액에 포함된 정기 결제 — 남색 톤으로 정기 예정(주황)과 구분 */
+  .bill-exp.mtx{color:#44567A;}
+  .bill-exp.mtx b{color:#1E40AF;}
+  .bill-exp b.g{color:#2B3440;}
+  .bill-exp .who{font-weight:600;color:#9AA3AF;}
   .bill-row .bl-exp{display:block;margin-top:4px;font-size:10px;font-weight:600;color:#9A3412;
     letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
   .bill-row .bl-exp b{font-weight:800;color:#C2410C;}
+  .bill-row .bl-exp.mtx{color:#44567A;}
+  .bill-row .bl-exp.mtx b{color:#1E40AF;}
+  .bill-row .bl-exp b.g{color:#2B3440;}
+  .bill-row .bl-exp .who{font-weight:600;color:#9AA3AF;}
+  /* 아주 좁은 화면(320px대)에서는 분해 줄이 잘리지 않게 글자를 살짝 줄입니다. */
+  @media (max-width:345px){
+    .bill-row .bl-exp{font-size:9.4px;}
+    .bill-exp{font-size:10px;}
+  }
   .bill-exp-box{margin:11px 14px 0;padding:9px 12px;border-radius:12px;background:#FFF7ED;
     font-size:10.5px;font-weight:700;color:#9A3412;letter-spacing:-.01em;line-height:1.6;}
+  .bill-exp-box.mtx{background:#F2F6FF;color:#44567A;}
+  .bill-exp-box.mtx b{color:#1E40AF;}
   .bill-rows{margin-top:11px;border-top:1px solid var(--line);}
   .bill-row{display:block;width:100%;padding:10px 0;text-align:left;}
   .bill-row + .bill-row{border-top:1px solid var(--line);}
@@ -1787,31 +1803,38 @@ function cardBillOf_(c){
     amount: 0, payDate: "", start: curR.start, end: curR.end,
     month: m, srcMonth: srcM, curStart: curR.start, curEnd: curR.end,
     label: "", set: false, partial: false,
-    pending: [], pendingSum: 0, expect: 0,
+    pending: [], pendingSum: 0, matched: [], matchedSum: 0, general: 0, expect: 0,
     perf: cardPerfOf_(c, m, cfg)
   };
-  /* 정기 예정을 더한 예상 결제 금액 — 과거에 이미 결제가 끝난 달 화면에는 붙이지 않습니다. */
-  function markPending_(a, b){
+  /* 정기 결제를 두 갈래로 나눕니다.
+     · matched — 정기일정에 같은 카드로 잡힌 지출 중 이번 청구 기간 거래내역에 이미 들어와
+       청구액에 포함된 금액(청구액에서 일반 사용액을 빼서 보여 줍니다)
+     · pending — 아직 내역에 없는 금액(예상 결제 금액에 더함. 과거에 이미 결제가 끝난 달 화면에는 붙이지 않음) */
+  function markRecurring_(a, b){
+    var r = schedRecurringForCard_(c, a, b);
+    out.matched = r.matched;
+    out.matchedSum = r.matchedSum;
     out.pending = [];
     out.pendingSum = 0;
     if(String(m) >= nowDate_().slice(0, 7)){
-      out.pending = schedPendingForCard_(c, a, b);
-      out.pendingSum = out.pending.reduce(function(s, x){ return s + Number(x.amount || 0); }, 0);
+      out.pending = r.pending;
+      out.pendingSum = r.pendingSum;
     }
+    out.general = Math.max(0, Number(out.amount || 0) - Number(out.matchedSum || 0));
     out.expect = out.amount + out.pendingSum;
   }
   if(cfg.mode === "debit"){
     out.amount = cardRangeSum_(c, curR.start, curR.end);
     out.label = curPer + " · 쓰는 즉시 출금";
     out.set = true;
-    markPending_(curR.start, curR.end);
+    markRecurring_(curR.start, curR.end);
     return out;
   }
   out.start = srcR.start; out.end = srcR.end;
   var first = earliestTxDate_();
   out.partial = !!(first && srcR.start < first);
   out.amount = cardRangeSum_(c, srcR.start, srcR.end);
-  markPending_(srcR.start, srcR.end);
+  markRecurring_(srcR.start, srcR.end);
   if(cfg.day === null || cfg.day === undefined){
     out.label = srcPer + " 사용분" + (out.partial ? " · 앞부분 데이터 없음" : "");
     out.set = false;
@@ -1842,6 +1865,8 @@ function billRows_(){
     total: sumOf(credit, "expect"),
     pendingSum: sumOf(credit, "pendingSum"),
     pendingCount: credit.reduce(function(s, r){ return s + (r.pending || []).length; }, 0),
+    matchedSum: sumOf(credit, "matchedSum"),
+    matchedCount: credit.reduce(function(s, r){ return s + (r.matched || []).length; }, 0),
     debitUsed: sumOf(debit, "amount"),
     debitTotal: sumOf(debit, "expect"),
     debitPending: sumOf(debit, "pendingSum"),
@@ -1858,9 +1883,10 @@ function billOfCard_(name){
   return null;
 }
 
-/* ── 정기 결제 예정 ────────────────────────────────────────────
-   정기일정에 같은 카드로 잡아 둔 지출 중, 그 카드의 청구·집계 기간 회차가
-   아직 거래내역에 없으면 '예상 결제 금액'에 더합니다(이미 반영된 건은 빼고). */
+/* ── 정기 결제 (반영·예정) ──────────────────────────────────
+   정기일정에 같은 카드로 잡아 둔 지출을 그 카드의 청구·집계 기간 회차와 맞춰 봅니다.
+   · 거래내역에 이미 들어 있으면 '정기 결제'(청구액에 이미 포함)
+   · 아직 없으면 '정기 예정'(예상 결제 금액에 더함) */
 function schedPaySameCard_(s, c){
   var p = String((s && s.pay) || "").trim();
   var cn = String((c && c.name) || "");
@@ -1869,40 +1895,52 @@ function schedPaySameCard_(s, c){
   if(hit) return String(hit.name) === cn;
   return p.replace(/\s/g, "") === cn.replace(/\s/g, "");
 }
-/* 그 기간 그 카드의 거래내역에 이 정기 건이 이미 들어 있는지
+/* 그 기간 그 카드의 거래내역에서 이 정기 건으로 볼 수 있는 거래 하나를 고릅니다.
    · 내용·메모·카테고리에 일정명이 걸리면 반영됨(금액이 조금 달라도 같은 건으로 봄)
    · 일정명이 거래 내용을 품고 있고 금액까지 같으면 반영됨('급여일' ↔ '급여')
    · 카테고리까지 같고 금액이 비슷하면(±10%) 같은 정기 결제로 봄
-     — 카드 명세서의 가맹점 이름은 일정명과 달라서(‘현대해상화재보험’ ↔ ‘애들 보험료’) */
-function schedBillDone_(s, c, a, e){
+     — 카드 명세서의 가맹점 이름은 일정명과 달라서(‘현대해상화재보험’ ↔ ‘애들 보험료’)
+   같은 거래가 두 일정에 겹쳐 잡히지 않도록 used 에 이미 쓴 거래를 표시합니다(1:1). */
+function schedTxMatch_(s, c, a, e, used){
   var nm = String(s.name || "").replace(/\s/g, "");
   var amt = Number(s.amount || 0);
   var scat = String(s.cat || "").trim();
   var d0 = schedDate_(s, String(a).slice(0, 7));
-  return (state.tx || []).some(function(t){
-    if(t.kind === "수입") return false;
-    if(String(cardOfTx(t).name) !== String(c.name)) return false;
+  var best = null, bestScore = 0, bestDiff = 0;
+  (state.tx || []).forEach(function(t, i){
+    if(used && used[i]) return;
+    if(t.kind === "수입") return;
+    if(String(cardOfTx(t).name) !== String(c.name)) return;
     var d = String(t.date || "").slice(0, 10);
-    if(d < a || d > e) return false;
+    if(d < a || d > e) return;
     var tamt = Number(t.amount || 0);
+    if(!(tamt > 0)) return;                 /* 취소·부분취소 행은 정기 결제로 세지 않습니다 */
     var txt = (String(t.desc || "") + " " + String(t.memo || "") + " " + String(t.category || "")).replace(/\s/g, "");
-    if(nm && txt.indexOf(nm) >= 0) return true;
-    if(nm && txt.length >= 2 && amt > 0 && nm.indexOf(txt) >= 0 && amtNear_(tamt, amt)) return true;
-    if(scat && String(t.category || "").trim() === scat && amtNear_(tamt, amt)) return true;
-    return d === d0 && amt > 0 && tamt === amt;
+    var score = 0;
+    if(nm && txt.indexOf(nm) >= 0) score = 4;
+    else if(nm && txt.length >= 2 && amt > 0 && nm.indexOf(txt) >= 0 && amtNear_(tamt, amt)) score = 3;
+    else if(scat && String(t.category || "").trim() === scat && amtNear_(tamt, amt)) score = 2;
+    else if(d === d0 && amt > 0 && tamt === amt) score = 1;
+    if(!score) return;
+    var diff = Math.abs(tamt - amt);
+    if(score > bestScore || (score === bestScore && diff < bestDiff)){
+      best = { i: i, t: t }; bestScore = score; bestDiff = diff;
+    }
   });
+  return best;
 }
 /* 금액이 같은 정기 결제로 볼 만큼 가까운지 — ±10%(최소 1,000원) */
 function amtNear_(tamt, amt){
   if(!(tamt > 0) || !(amt > 0)) return false;
   return Math.abs(tamt - amt) <= Math.max(1000, amt * 0.1);
 }
-/* 그 카드의 a~e 기간에 아직 반영되지 않은 정기 지출 목록 */
-function schedPendingForCard_(c, a, e){
-  var out = [];
+/* 그 카드의 a~e 기간 정기 지출 — 이미 반영된 건(matched)과 아직 없는 건(pending) */
+function schedRecurringForCard_(c, a, e){
+  var out = { matched: [], pending: [], matchedSum: 0, pendingSum: 0 };
   a = String(a || "").slice(0, 10); e = String(e || "").slice(0, 10);
   if(!c || !a || !e) return out;
   var mm = a.slice(0, 7);
+  var list = [];
   (state.schedules || []).forEach(function(s){
     if(!s || s.active === false || s.kind !== "지출") return;
     var amt = Number(s.amount || 0);
@@ -1910,21 +1948,35 @@ function schedPendingForCard_(c, a, e){
     if(!schedPaySameCard_(s, c)) return;
     var d = schedDate_(s, mm);
     if(d < a || d > e) return;
-    if(schedBillDone_(s, c, a, e)) return;
-    out.push({ id: s.id, name: s.name, amount: amt, date: d });
+    list.push({ s: s, d: d });
   });
-  out.sort(function(x, y){ return String(x.date).localeCompare(String(y.date)); });
+  list.sort(function(x, y){ return String(x.d).localeCompare(String(y.d)); });
+  var used = {};
+  list.forEach(function(it){
+    var hit = schedTxMatch_(it.s, c, a, e, used);
+    if(hit){
+      used[hit.i] = true;
+      out.matched.push({ id: it.s.id, name: it.s.name, amount: Number(hit.t.amount || 0), date: String(hit.t.date || "").slice(0, 10) });
+    } else {
+      out.pending.push({ id: it.s.id, name: it.s.name, amount: Number(it.s.amount || 0), date: it.d });
+    }
+  });
+  out.matched.sort(function(x, y){ return String(x.date).localeCompare(String(y.date)); });
+  out.pending.sort(function(x, y){ return String(x.date).localeCompare(String(y.date)); });
+  out.matchedSum = out.matched.reduce(function(s, x){ return s + Number(x.amount || 0); }, 0);
+  out.pendingSum = out.pending.reduce(function(s, x){ return s + Number(x.amount || 0); }, 0);
   return out;
 }
-/* '넷플릭스' / '넷플릭스 외 1건' — 미반영 정기 지출 이름 요약 */
-function pendNames_(list){
-  var names = [];
+/* '넷플릭스' / '넷플릭스 등 3건' — 정기 지출 이름 요약 */
+function recNames_(list){
+  var names = [], n = 0;
   (list || []).forEach(function(x){
-    var n = String(x.name || "").trim();
-    if(n && names.indexOf(n) < 0) names.push(n);
+    n++;
+    var v = String(x.name || "").trim();
+    if(v && names.indexOf(v) < 0) names.push(v);
   });
   if(!names.length) return "";
-  return names.length > 1 ? names[0] + " 외 " + (names.length - 1) + "건" : names[0];
+  return n > 1 ? names[0] + " 등 " + n + "건" : names[0];
 }
 
 /* ── 카드 (결제수단) ──
@@ -3567,7 +3619,52 @@ function billPerfSumHtml_(s){
 }
 
 /* 카드 탭 맨 위 — 카드별 청구 예정 요약 */
+
+/* 분해 줄 한 조각 — 이름 + 금액(굵게) */
+function billVal_(label, val, cls){
+  return label + ' <b' + (cls ? ' class="' + cls + '"' : '') + '>' + won(val) + '</b>';
+}
+/* 총합 아래 — 일반 사용 + 정기 결제(이미 포함) + 정기 예정(앞으로 더할 금액) */
+function billBreakSummaryHtml_(s){
+  if(!s) return "";
+  var gen = Math.max(0, Number(s.used || 0) - Number(s.matchedSum || 0));
+  if(Number(s.matchedSum || 0) > 0){
+    return '<div class="bill-exp mtx">' + billVal_('일반 사용', gen, 'g') + ' + ' + billVal_('정기 결제', s.matchedSum)
+      + ' <span class="who">(정기 ' + s.matchedCount + '건)</span></div>'
+      + (Number(s.pendingSum || 0) > 0
+          ? '<div class="bill-exp">+ ' + billVal_('정기 예정', s.pendingSum)
+            + ' <span class="who">(정기 ' + s.pendingCount + '건)</span></div>'
+          : '');
+  }
+  if(Number(s.pendingSum || 0) > 0){
+    return '<div class="bill-exp">' + billVal_('카드 사용', s.used) + ' + ' + billVal_('정기 예정', s.pendingSum)
+      + ' <span class="who">(정기 ' + s.pendingCount + '건)</span></div>';
+  }
+  return "";
+}
+/* 카드 한 줄 아래 — 일반 사용 / 정기 결제 / 정기 예정 */
+function billRowBreakHtml_(r){
+  if(!r) return "";
+  var mN = recNames_(r.matched), pN = recNames_(r.pending);
+  var h = "";
+  if(Number(r.matchedSum || 0) > 0){
+    h += '<span class="bl-exp mtx">' + billVal_('일반 사용', r.general, 'g') + ' + ' + billVal_('정기 결제', r.matchedSum)
+      + (mN ? ' <span class="who">(' + esc(mN) + ')</span>' : '') + '</span>';
+    if(Number(r.pendingSum || 0) > 0){
+      h += '<span class="bl-exp">+ ' + billVal_('정기 예정', r.pendingSum)
+        + (pN ? ' <span class="who">(' + esc(pN) + ')</span>' : '') + '</span>';
+    }
+    return h;
+  }
+  if(Number(r.pendingSum || 0) > 0){
+    h += '<span class="bl-exp">' + billVal_('카드 사용', r.amount) + ' + ' + billVal_('정기 예정', r.pendingSum)
+      + (pN ? ' <span class="who">(' + esc(pN) + ')</span>' : '') + '</span>';
+  }
+  return h;
+}
+
 function billSummaryHtml(s){
+  /* 카드 탭 맨 위 — 카드별 청구 예정 요약 */
   if(!s || !s.rows.length) return "";
   var month = state.month || nowDate_().slice(0,7);
   var srcNum = Number(prevMonth(month).slice(5,7));
@@ -3576,10 +3673,7 @@ function billSummaryHtml(s){
     + '<div class="bill-h"><span class="t">카드 청구 예정</span>'
     +   '<span class="d">' + srcNum + '월 1일~말일 사용분</span></div>'
     + '<div class="bill-big num">' + won(s.total) + '<span>원</span></div>'
-    + (s.pendingSum
-        ? '<div class="bill-exp">카드 사용 ' + won(s.used) + ' + 정기 예정 ' + won(s.pendingSum)
-          + ' <b>(정기 ' + s.pendingCount + '건)</b></div>'
-        : '')
+    + billBreakSummaryHtml_(s)
     + '<div class="bill-sub">신용카드 ' + s.credit.length + '장 · 전월(' + srcNum + '월 1일~말일) 사용분 기준'
     +   (s.unset.length ? ' · 결제일 미설정 ' + s.unset.length + '장' : '')
     +   '</div>'
@@ -3599,16 +3693,16 @@ function billSummaryHtml(s){
       +     '<span class="amt num">' + won(r.expect) + '</span>'
       +     '<span class="chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 5.5 16 12l-6.5 6.5"/></svg></span>'
       +   '</span>'
-      +   (r.pendingSum
-            ? '<span class="bl-exp">카드 사용 ' + won(r.amount) + ' + 정기 예정 ' + won(r.pendingSum)
-              + ' <b>(' + esc(pendNames_(r.pending)) + ')</b></span>'
-            : '')
+      +   billRowBreakHtml_(r)
       +   billPerfHtml_(r.perf)
       + '</button>';
   });
   h += '</div>'
     + '<div class="bill-note">'
-    +   (s.pendingSum ? '정기 예정은 정기 일정에 등록된 지출 중 아직 내역에 없는 금액이에요.<br>' : '')
+    +   (s.matchedSum && s.pendingSum
+         ? '정기 결제는 청구액에 이미 들어온 정기 지출, 정기 예정은 아직 내역에 없는 정기 지출이에요.<br>'
+         : (s.matchedSum ? '정기 결제는 이미 내역에 들어와 청구액에 포함된 정기 지출이에요.<br>' : '')
+           + (s.pendingSum ? '정기 예정은 아직 내역에 없는 정기 지출이에요.<br>' : ''))
     +   (s.debitTotal > 0 ? '체크·선불 ' + curNum + '월 사용 ' + won(s.debitTotal) + '원'
          + (s.debitPending ? '(정기 예정 포함)' : '') + '은 쓰는 즉시 출금돼요 · ' : '')
     +   '카드를 누르면 결제일과 월 목표 실적을 정할 수 있어요</div>'
@@ -5029,17 +5123,30 @@ function openBillSheet(name){
   openSheetEl();
 }
 
-/* 실적 입력창 아래 — 지금 사용액과 남은 금액 미리보기 */
-function sheetPendHtml_(name){
+/* 실적 입력창 아래 — 이 카드의 정기 결제(이미 반영)와 정기 예정 내역 */
+function sheetRecurringHtml_(name){
   var c = findCard(name);
   if(!c) return "";
   var b = cardBillOf_(c);
-  if(!b || !b.pendingSum) return "";
-  var rows = b.pending.map(function(x){
-    return '<br>' + esc(x.name) + ' · ' + won(x.amount) + '원 · ' + mdShort_(x.date) + ' 예정';
-  }).join('');
-  return '<div class="bill-exp-box">정기 예정 ' + won(b.pendingSum) + '원 — 아직 내역에 없어 예상 금액에 더했어요.' + rows
-    + '<br>카드 사용 ' + won(b.amount) + ' + 정기 예정 ' + won(b.pendingSum) + ' = <b>예상 ' + won(b.expect) + '원</b></div>';
+  if(!b || (!b.matchedSum && !b.pendingSum)) return "";
+  var h = "";
+  if(b.matchedSum){
+    h += '<div class="bill-exp-box mtx">정기 결제 ' + won(b.matchedSum) + '원 — 이번 청구액에 이미 들어 있어요.'
+      + b.matched.map(function(x){
+          return '<br>' + esc(x.name) + ' · ' + won(x.amount) + '원 · ' + mdShort_(x.date) + ' 결제';
+        }).join('')
+      + '<br>일반 사용 ' + won(b.general) + ' + 정기 결제 ' + won(b.matchedSum)
+      + ' = <b>카드 사용 ' + won(b.amount) + '원</b></div>';
+  }
+  if(b.pendingSum){
+    h += '<div class="bill-exp-box">정기 예정 ' + won(b.pendingSum) + '원 — 아직 내역에 없어 예상 금액에 더했어요.'
+      + b.pending.map(function(x){
+          return '<br>' + esc(x.name) + ' · ' + won(x.amount) + '원 · ' + mdShort_(x.date) + ' 예정';
+        }).join('')
+      + '<br>카드 사용 ' + won(b.amount) + ' + 정기 예정 ' + won(b.pendingSum)
+      + ' = <b>예상 ' + won(b.expect) + '원</b></div>';
+  }
+  return h;
 }
 
 function perfLiveHtml_(){
@@ -5084,7 +5191,7 @@ function renderBillSheet(){
   var h = '<div class="grab"></div>'
     + '<h3 class="ed-ttl">카드 결제 정보</h3>'
     + '<div class="ed-sub">' + esc(e.name) + ' · ' + esc(e.owner) + '<br>결제일과 월 목표 실적을 정하면 청구 예정액과 달성 여부를 카드 탭에 보여 드립니다.</div>'
-    + sheetPendHtml_(e.name)
+    + sheetRecurringHtml_(e.name)
     + '<div class="ed-lab">결제 방식</div>'
     + '<div class="seg" id="billMode">'
     +   '<button data-bm="credit" class="' + (e.mode === "credit" ? "on" : "") + '">신용카드</button>'
