@@ -1595,6 +1595,46 @@ function txOf(m){
 function monthTotal(m){
   return txOf(m).reduce(function(s,t){ return s + Number(t.amount||0); }, 0);
 }
+/* ── 정기 예정 행 ────────────────────────────────────────────
+   아직 거래내역에 없지만 월 지출에 미리 더하는 정기 일정을 거래 행 모양으로 만듭니다.
+   내역 목록에는 나오지 않고, 요약·월별 막대·지난달 비교의 합계와 구성비에만 더해집니다. */
+function planRowsOf_(m){
+  m = String(m || "").slice(0, 7);
+  if(!m) return [];
+  var info = calRegInfo_(m + "-01", m + "-" + pad2_(daysInMonth_(m)));
+  var out = [];
+  info.pending.forEach(function(p){
+    var s = findSched_(p.id);
+    var card = (s && s.pay) ? findCard(s.pay) : null;
+    out.push({
+      plan: 1, date: p.date, kind: "지출", amount: Number(p.amount || 0),
+      owner: card ? card.owner : ((s && s.owner) || "공동"),
+      pay: (s && s.pay) || "", sub: (s && s.pay) || "",
+      category: (s && s.cat) || "", desc: p.name, memo: ""
+    });
+  });
+  return out;
+}
+/* a~b 범위에 드는 정기 예정 행 */
+function planRowsIn_(a, b){
+  a = String(a || "").slice(0, 10); b = String(b || "").slice(0, 10);
+  var out = [];
+  if(!a || !b || b < a) return out;
+  var months = [a.slice(0, 7)];
+  if(b.slice(0, 7) !== months[0]) months.push(b.slice(0, 7));
+  months.forEach(function(m){
+    planRowsOf_(m).forEach(function(r){ if(r.date >= a && r.date <= b) out.push(r); });
+  });
+  return out;
+}
+/* 그 달 지출 행 = 실제 거래내역 + 정기 예정 */
+function monthRows_(m){
+  return txOf(m).concat(planRowsOf_(m));
+}
+/* 그 달 지출 합계 — 실제 + 미리 포함한 정기 예정 */
+function monthSpend_(m){
+  return monthRows_(m).reduce(function(s, t){ return s + Number(t.amount || 0); }, 0);
+}
 /* ── 수입 ── */
 function monthIncomes(m){
   return (state.income||[]).filter(function(x){ return monthOf(x.date) === m; })
@@ -1677,7 +1717,8 @@ function periodCompare_(m){
   var dd = isCur ? Number(today.slice(8,10)) : daysInMonth_(m);
   var pm = prevMonth(m);
   var pdd = Math.min(dd, daysInMonth_(pm));
-  var curList = rangeTx_(m + "-01", m + "-" + pad2_(dd));
+  var curList = rangeTx_(m + "-01", m + "-" + pad2_(dd))
+    .concat(planRowsIn_(m + "-01", m + "-" + pad2_(dd)));
   var prevList = rangeTx_(pm + "-01", pm + "-" + pad2_(pdd));
   var a = sumAmt_(curList), b = sumAmt_(prevList);
   return {
@@ -1972,7 +2013,8 @@ function schedRecurringForCard_(c, a, e){
     if(hit){
       used[hit.i] = true;
       out.matched.push({ id: it.s.id, name: it.s.name, amount: Number(hit.t.amount || 0), date: String(hit.t.date || "").slice(0, 10) });
-    } else {
+    } else if(!(it.s.inc === "post" && String(it.d) > nowDate_())) {
+      /* 일정일 이후 반영(post)으로 잡아 둔 일정은 그 날짜가 지나야 예상 금액에 더합니다 */
       out.pending.push({ id: it.s.id, name: it.s.name, amount: Number(it.s.amount || 0), date: it.d });
     }
   });
@@ -2675,11 +2717,26 @@ function calEndCar_(cancel){
   setTimeout(fin, 520);                                // transitionend 를 놓쳐도 마저 넘어감
 }
 
-/* 그 범위(a~b) 지출 중 정기일정으로 잡히는 합계 — 카드 탭과 같은 매칭을 결제수단 구분 없이 적용합니다.
-   취소(음수) 거래는 세지 않고, 한 거래가 두 일정에 겹쳐 잡히지 않도록 1:1로 묶습니다. */
-function calRegSum_(a, b){
+/* 그 정기 일정 회차(d)가 월 지출에 '미리' 더해지는지 — 정기일정의 반영 방식(inc)을 따릅니다.
+   · 지출 일정 · 사용 중 · 금액이 있어야 합니다
+   · 이미 지난 달 회차는 실제 내역만 셉니다(과거 월에 예정 금액이 끼어들지 않도록)
+   · pre(미리 포함, 기본) — 그 달 회차를 날짜와 상관없이 미리 더합니다
+   · post(일정일 이후 반영) — 그 날짜가 지나야 더합니다 */
+function schedPreOn_(s, d){
+  if(!s || s.active === false || s.kind !== "지출") return false;
+  if(!(Number(s.amount || 0) > 0)) return false;
+  var today = nowDate_();
+  if(String(d).slice(0, 7) < String(today).slice(0, 7)) return false;
+  if(s.inc === "post" && String(d).slice(0, 10) > String(today).slice(0, 10)) return false;
+  return true;
+}
+/* 그 범위(a~b)의 정기 지출 — 거래내역에 이미 들어온 금액(matched)과 아직 없는 예정(pending).
+   카드 탭과 같은 매칭을 결제수단 구분 없이 적용하고, 취소(음수) 거래는 세지 않으며,
+   한 거래가 두 일정에 겹쳐 잡히지 않도록 1:1로 묶습니다. */
+function calRegInfo_(a, b){
   a = String(a || "").slice(0, 10); b = String(b || "").slice(0, 10);
-  if(!a || !b || b < a) return 0;
+  var out = { matched: [], matchedSum: 0, pending: [], pendingSum: 0 };
+  if(!a || !b || b < a) return out;
   var months = [a.slice(0, 7)];
   if(b.slice(0, 7) !== months[0]) months.push(b.slice(0, 7));   /* 주간이 달을 걸칠 때 */
   var list = [];
@@ -2692,13 +2749,24 @@ function calRegSum_(a, b){
     });
   });
   list.sort(function(x, y){ return String(x.d).localeCompare(String(y.d)); });
-  var used = {}, sum = 0;
+  var used = {};
   list.forEach(function(it){
     var hit = schedTxMatch_(it.s, null, a, b, used, true);
-    if(hit){ used[hit.i] = true; sum += Number(hit.t.amount || 0); }
+    if(hit){
+      used[hit.i] = true;
+      var amt = Number(hit.t.amount || 0);
+      out.matched.push({ id: it.s.id, name: it.s.name, amount: amt, date: String(hit.t.date || "").slice(0, 10) });
+      out.matchedSum += amt;
+      return;
+    }
+    if(!schedPreOn_(it.s, it.d)) return;
+    out.pending.push({ id: it.s.id, name: it.s.name, amount: Number(it.s.amount || 0), date: it.d });
+    out.pendingSum += Number(it.s.amount || 0);
   });
-  return sum;
+  return out;
 }
+/* 이미 거래내역에 들어온 정기 결제 합계(예전 이름 유지) */
+function calRegSum_(a, b){ return calRegInfo_(a, b).matchedSum; }
 
 /* 지금 보고 있는 범위(월 전체 또는 그 주)와 그 합계 — 상단 요약과 아래 내역이 같은 숫자를 쓰도록 한곳에서 계산 */
 function calSpan_(){
@@ -2706,9 +2774,12 @@ function calSpan_(){
   var m = state.month, week = mode === "week" ? curWeek_() : null;
   var a = mode === "week" ? week.start : m + "-01";
   var b = mode === "week" ? week.end : m + "-" + pad2_(daysInMonth_(m));
-  var eAmt = sumAmt_(rangeTx_(a, b)), reg = calRegSum_(a, b);
+  var actual = sumAmt_(rangeTx_(a, b)), info = calRegInfo_(a, b);
+  var pre = info.pendingSum;                       /* 아직 내역에 없어 미리 더하는 정기 예정 */
   return { mode: mode, month: m, week: week, a: a, b: b,
-           eAmt: eAmt, iAmt: sumAmt_(rangeInc_(a, b)), reg: reg, gen: eAmt - reg };
+           eAmt: actual + pre, iAmt: sumAmt_(rangeInc_(a, b)),
+           reg: info.matchedSum + pre, gen: actual - info.matchedSum,
+           actual: actual, pre: pre };
 }
 
 /* 달력 아래 내역 — 선택한 날이 없으면 그 달/그 주 전체를 최근 날짜부터 */
@@ -2890,6 +2961,8 @@ function normalizeSchedules_(list){
       memo: String(s.memo || "").trim(),
       pay: String(s.pay || "").trim(),     // 결제수단 — 카드 이름(현대카드·현금·공동·이체 …)
       cat: String(s.cat || "").trim(),     // 카테고리 — 거래내역과 같은 지출 카테고리 이름
+      /* 월 지출 반영 방식 — pre: 미리 포함(기본) / post: 일정일 이후 반영 */
+      inc: s.inc === "post" ? "post" : "pre",
       active: s.active !== false
     });
   });
@@ -2930,6 +3003,7 @@ function schedListMeta_(s){
   var bits = [schedWhen_(s), s.owner];
   if(s.pay) bits.push(s.pay);
   if(s.cat) bits.push(s.cat);
+  if(s.kind !== "수입" && s.inc === "post") bits.push("일정 뒤 반영");
   if(s.active === false) bits.push("숨김");
   return bits.join(" · ");
 }
@@ -3103,10 +3177,10 @@ function startSchedDraft_(id){
   schedDraft = s ? {
     id: s.id, name: s.name, kind: s.kind, day: s.day,
     amount: s.amount, owner: s.owner, memo: s.memo, pay: s.pay || "", cat: s.cat || "",
-    active: s.active !== false
+    inc: s.inc === "post" ? "post" : "pre", active: s.active !== false
   } : {
     id: "S" + (new Date()).getTime(), name: "", kind: "지출", day: 1,
-    amount: 0, owner: "공동", memo: "", pay: "", cat: "", active: true
+    amount: 0, owner: "공동", memo: "", pay: "", cat: "", inc: "pre", active: true
   };
   schedMode = "edit";
   renderSchedSheet();
@@ -3140,6 +3214,12 @@ function renderSchedForm_(panel){
           + '<div class="ed-sel"><select id="schedPay">' + schedPayOptions_(d.pay) + '</select></div>'
           + '<div class="ed-lab">카테고리</div>'
           + '<div class="ed-sel"><select id="schedCat">' + schedCatOptions_(d.cat) + '</select></div>'
+          + '<div class="ed-lab">월 지출 반영</div>'
+          + '<div class="seg" id="schedInc">'
+          +   '<button data-inc="pre" class="' + (d.inc !== "post" ? "on" : "") + '">월 지출에 미리 포함</button>'
+          +   '<button data-inc="post" class="' + (d.inc === "post" ? "on" : "") + '">일정일 이후 반영</button>'
+          + '</div>'
+          + '<div class="ed-sub" style="margin:2px 14px 4px">미리 포함하면 이번 달 지출액에 그 금액을 먼저 더하고, 일정일 이후 반영은 그 날짜가 지나야 더해요.</div>'
         : '<div style="margin:0 14px 2px;font-size:11px;font-weight:600;color:var(--sub);letter-spacing:-.01em">수입 일정은 결제수단·카테고리를 쓰지 않아요.</div>')
     + '<div class="ed-lab">메모 (선택)</div>'
     + '<div class="ed-memo"><textarea id="schedMemo" rows="2" maxlength="120" placeholder="예: 자동이체">' + esc(d.memo) + '</textarea></div>'
@@ -3197,6 +3277,13 @@ function renderSchedForm_(panel){
       schedDraft.owner = b.getAttribute("data-o");
       var os = panel.querySelectorAll("#schedOwner button");
       for(var k = 0; k < os.length; k++) os[k].classList.toggle("on", os[k] === b);
+      return;
+    }
+    if(b.hasAttribute("data-inc")){
+      schedDraft.inc = b.getAttribute("data-inc") === "post" ? "post" : "pre";
+      var iq = panel.querySelectorAll("#schedInc button");
+      for(var q = 0; iq && q < iq.length; q++) iq[q].classList.toggle("on", iq[q] === b);
+      return;
     }
   };
 }
@@ -3211,7 +3298,8 @@ function saveSchedDraft_(){
     day: Number(d.day) || 0, amount: Number(d.amount) || 0, owner: d.owner || "공동",
     memo: String(d.memo || "").trim(), active: true,
     pay: inKind ? "" : String(d.pay || "").trim(),
-    cat: inKind ? "" : String(d.cat || "").trim()
+    cat: inKind ? "" : String(d.cat || "").trim(),
+    inc: inKind ? "pre" : (d.inc === "post" ? "post" : "pre")
   };
   var at = -1;
   list.forEach(function(x, i){ if(String(x.id) === String(d.id)) at = i; });
@@ -3306,7 +3394,7 @@ function renderSummary(){
   var m = state.month;
   // 달을 옮기면 월별 막대 선택을 그 달로 되돌립니다(카테고리 강조도 함께 해제).
   if(state.msbFor !== m){ state.msbFor = m; state.msbSel = m; state.msbCat = null; }
-  var list = txOf(m);
+  var list = monthRows_(m);            /* 실제 + 미리 포함한 정기 예정 */
   var a = aggregate(list);
   var prev = monthTotal(prevMonth(m));
   var inc = monthIncome(m);
@@ -3489,7 +3577,7 @@ function msbMonths_(m){
 }
 function msbData_(m){
   var rows = msbMonths_(m).map(function(mm){
-    var a = aggregate(txOf(mm));
+    var a = aggregate(monthRows_(mm));
     return { m:mm, total:a.total, cats:a.cats, count:a.count };
   });
   var sums = {};
@@ -5728,7 +5816,7 @@ function openMonthSheet(){
   panel.classList.remove("bill-panel");
   panel.innerHTML = '<div class="grab"></div><h3>조회할 달</h3>' + ms.map(function(m){
     return '<div class="month-item ' + (m===state.month?"on":"") + '" data-m="' + m + '">'
-      + '<span>' + monthTitle(m) + '</span><span class="amt num">' + won(monthTotal(m)) + '원</span></div>';
+      + '<span>' + monthTitle(m) + '</span><span class="amt num">' + won(monthSpend_(m)) + '원</span></div>';
   }).join('');
   openSheetEl();
   panel.onclick = function(e){
