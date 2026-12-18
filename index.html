@@ -4156,7 +4156,6 @@ function saveTx(){
   var btn = document.getElementById("saveBtn");
   if(btn){ btn.textContent = "저장 중…"; btn.disabled = true; }
   /* ① 화면 먼저 — 서버 응답을 기다리지 않고 바로 반영합니다(0.1초 이내). */
-  var litePayload = withLite_(payload);
   var temp = {
     row: tempRowId_(), date: payload.date, kind: payload.kind, owner: owner,
     pay: pay, sub: sub, category: payload.category, desc: payload.desc,
@@ -4167,33 +4166,77 @@ function saveTx(){
   toast("저장했어요");
   gotoSavedDate_(payload.date);
   /* ② 서버 저장은 뒤에서 — 성공하면 임시 행을 실제 행 번호로 바꿉니다. */
+  sendAddTx_(payload, temp, false);
+}
+
+/* 지출 한 건을 서버에 저장합니다(낙관적 임시 행 temp는 이미 state.tx에 들어 있음).
+   같은 날짜·카드·금액 내역이 이미 있으면 임시 행을 되돌리고 한 번 물어본 뒤,
+   '추가'를 고르면 force:true로 다시 저장합니다. */
+function sendAddTx_(payload, temp, force){
   pendingWrites++;
   google.script.run.withSuccessHandler(function(res){
     pendingWrites--;
+    if(res && res.ok && res.skipped){
+      var k0 = indexOfRow_(state.tx, temp.row);
+      if(k0 >= 0) state.tx.splice(k0, 1);
+      renderAll();
+      return;
+    }
     if(res && res.ok){
       var hit = indexOfRow_(state.tx, temp.row);
       var real = res.tx || {
         row: Number(res.row) || temp.row, date: payload.date, kind: payload.kind,
-        owner: owner, pay: pay, sub: sub, category: payload.category,
+        owner: payload.owner, pay: payload.pay, sub: payload.sub, category: payload.category,
         desc: payload.desc, amount: payload.amount, memo: payload.memo
       };
       if(!real.row) real.row = Number(res.row) || temp.row;
       if(hit >= 0) state.tx[hit] = real; else state.tx.push(real);
       cacheStateNow_();
       renderCalendar(); renderSummary(); renderList();
-    } else {
-      var k = indexOfRow_(state.tx, temp.row);
-      if(k >= 0) state.tx.splice(k, 1);
-      renderAll();
-      saveFailed_((res && res.error) ? ("저장하지 못했어요 · " + res.error) : null);
+      return;
     }
+    var k = indexOfRow_(state.tx, temp.row);
+    if(k >= 0) state.tx.splice(k, 1);
+    renderAll();
+    if(res && res.duplicate && !force){
+      var ex = res.existingTx || null;
+      askConfirm_({
+        title: res.message || "같은 날짜·카드·금액 내역이 이미 있습니다.",
+        sub: (ex ? esc(ex.desc || ex.category || "기존 내역") + " · <b>" + won(ex.amount) + "원</b><br>" : "")
+           + "같은 내역이 이미 있어 저장하지 않았어요. 그래도 추가할까요?",
+        ok: "추가",
+        onOk: function(){ retryAddTx_(payload); }
+      });
+      return;
+    }
+    saveFailed_((res && res.error) ? ("저장하지 못했어요 · " + res.error) : null);
   }).withFailureHandler(function(err){
     pendingWrites--;
     var k = indexOfRow_(state.tx, temp.row);
     if(k >= 0) state.tx.splice(k, 1);
     renderAll();
     saveFailed_(null);
-  }).addTransaction(litePayload);
+  }).addTransaction(withLite_(force ? forceAddPayload_(payload) : payload));
+}
+
+function forceAddPayload_(payload){
+  var o = {};
+  for(var k in payload){ if(Object.prototype.hasOwnProperty.call(payload, k)) o[k] = payload[k]; }
+  o.force = true;
+  return o;
+}
+
+/* 중복 확인 창에서 '추가'를 고른 경우 — 화면에 다시 올리고 force:true로 저장합니다. */
+function retryAddTx_(payload){
+  var temp = {
+    row: tempRowId_(), date: payload.date, kind: payload.kind, owner: payload.owner,
+    pay: payload.pay, sub: payload.sub, category: payload.category, desc: payload.desc,
+    amount: payload.amount, memo: payload.memo
+  };
+  state.tx.push(temp);
+  toast("저장했어요");
+  renderAll();
+  sendAddTx_(payload, temp, true);
 }
 
 /* 저장한 날짜가 보이게 달력으로 돌아갑니다. */
