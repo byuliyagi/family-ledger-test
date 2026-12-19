@@ -1055,6 +1055,29 @@
   .boot-load{position:fixed;left:0;right:0;top:42%;text-align:center;color:#8A94A6;
     font-size:12.5px;font-weight:600;letter-spacing:-.02em;display:none;z-index:70;}
   .boot-load.on{display:block;}
+  /* ── 당겨서 새로고침(Pull-to-Refresh) ──
+     화면 최상단에서 아래로 당기면 상단에 인디케이터가 내려옵니다.
+     당기는 동안에는 .wrap 이 함께 내려오고, 놓으면 서버 데이터를 다시 받습니다. */
+  html,body{overscroll-behavior-y:contain;}
+  .ptr{position:fixed;left:0;right:0;top:calc(env(safe-area-inset-top) + 6px);z-index:45;
+    display:flex;justify-content:center;pointer-events:none;opacity:0;
+    transform:translate3d(0,-46px,0);will-change:transform,opacity;}
+  .ptr-box{display:flex;align-items:center;gap:6px;height:34px;padding:0 13px 0 8px;border-radius:999px;
+    background:#fff;color:var(--ink3);font-size:12px;font-weight:700;letter-spacing:-.02em;white-space:nowrap;
+    box-shadow:0 6px 18px rgba(15,23,42,.12),0 0 0 1px rgba(15,23,42,.05);}
+  .ptr-ic{flex:0 0 20px;width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+    background:#EEF2FF;color:#2B5CE6;}
+  .ptr-ic svg{width:13px;height:13px;}
+  .ptr-ic .ptr-spin,.ptr-ic .ptr-ok{display:none;}
+  .ptr.ready .ptr-box{background:#EEF2FF;color:#1E3A8A;box-shadow:0 6px 18px rgba(30,64,175,.18),0 0 0 1px #C7D2FE;}
+  .ptr.ready .ptr-ic{background:#1E40AF;color:#fff;}
+  .ptr.refreshing .ptr-arrow,.ptr.refreshing .ptr-ok,.ptr.done .ptr-arrow,.ptr.done .ptr-spin{display:none;}
+  .ptr.refreshing .ptr-spin{display:block;animation:ptrSpin .75s linear infinite;}
+  .ptr.refreshing .ptr-ic{background:#1E40AF;color:#fff;}
+  .ptr.done .ptr-ok{display:block;}
+  .ptr.done .ptr-ic{background:#ECFDF5;color:#059669;}
+  .ptr.done .ptr-box{color:#047857;}
+  @keyframes ptrSpin{to{transform:rotate(360deg);}}
   .fade-up{animation:fadeUp .45s cubic-bezier(.2,.8,.2,1) both;}
   .grid > *:nth-child(2){animation-delay:.04s;}
   .grid > *:nth-child(3){animation-delay:.08s;}
@@ -1107,6 +1130,18 @@
     <section id="screen-cards" style="display:none"></section>
     <section id="screen-category" class="cscr" style="display:none"></section>
   </main>
+</div>
+
+<!-- 당겨서 새로고침 인디케이터 -->
+<div class="ptr" id="ptr" aria-hidden="true">
+  <div class="ptr-box">
+    <span class="ptr-ic" id="ptrIc">
+      <svg class="ptr-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4.6v13.6"/><path d="m6.2 12.4 5.8 5.8 5.8-5.8"/></svg>
+      <svg class="ptr-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 3.4a8.6 8.6 0 1 0 8.6 8.6"/></svg>
+      <svg class="ptr-ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5.4 12.6 4.4 4.4 8.8-9.4"/></svg>
+    </span>
+    <span class="ptr-tx" id="ptrTx">당겨서 새로고침</span>
+  </div>
 </div>
 
 <nav class="tabbar">
@@ -6409,26 +6444,31 @@ function todayStr_(){
   return n.getFullYear() + "-" + ("0"+(n.getMonth()+1)).slice(-2) + "-" + ("0"+n.getDate()).slice(-2);
 }
 
-/* 서버 데이터를 뒤에서 조용히 가져와 화면을 맞춥니다. */
+/* 서버 데이터를 뒤에서 조용히 가져와 화면을 맞춥니다.
+   opts.done(ok) 을 넘기면 성공·실패가 끝났을 때 한 번 불러 줍니다(당겨서 새로고침). */
 function fetchLatest_(opts){
   opts = opts || {};
-  if(bootFetching) return;
-  if(!(typeof google !== "undefined" && google.script && google.script.run)) return;
+  var cb = (typeof opts.done === "function") ? opts.done : null;
+  if(bootFetching){ if(cb) cb(false); return; }
+  if(!(typeof google !== "undefined" && google.script && google.script.run)){ if(cb) cb(false); return; }
   bootFetching = true;
   google.script.run.withSuccessHandler(function(d){
     bootFetching = false;
     hideBootLoad_();
     if(!d || !d.ok){
       if(!opts.silent) toast("시트 데이터를 불러오지 못했어요");
+      if(cb) cb(false);
       return;
     }
     applyData(d);
     if(!state.month) state.month = state.now.slice(0,7);
     repaintAfterRefresh_();
+    if(cb) cb(true);
   }).withFailureHandler(function(err){
     bootFetching = false;
     hideBootLoad_();
     if(!opts.silent) toast("시트 데이터를 불러오지 못했어요");
+    if(cb) cb(false);
   }).getBootstrap();
 }
 
@@ -6445,6 +6485,194 @@ function repaintAfterRefresh_(){
 }
 function showBootLoad_(){ var el = document.getElementById("bootLoad"); if(el) el.classList.add("on"); }
 function hideBootLoad_(){ var el = document.getElementById("bootLoad"); if(el) el.classList.remove("on"); }
+
+/* ── 당겨서 새로고침(Pull-to-Refresh) ─────────────────────────
+   화면 최상단(scrollTop 0)에서 아래로 당기면 상단에 인디케이터가 내려옵니다.
+     · 당기는 중         → "당겨서 새로고침"  (화살표가 당긴 만큼 돌아감)
+     · 기준(PTR_TR) 이상 → "놓으면 업데이트"  (놓으면 새로고침 시작)
+     · 놓으면            → 스피너 · "새로고침 중…" → fetchLatest_ 로 시트 데이터를 다시 받음
+   모달·바텀시트·확인창·입력 칸·가로 스와이프 중에는 시작하지 않습니다. */
+var PTR_TR = 62;          // 이만큼(감쇠된 px) 당기면 놓을 때 새로고침
+var PTR_MAX = 96;         // 최대 늘어나는 거리
+var PTR_K = 0.52;         // 손가락 이동량 → 감쇠 계수
+var ptrDrag = null;
+var ptrRefreshing = false;
+var ptrHideTimer = null;
+var ptrWrapTimer = null;
+
+function ptrEl_(){ return document.getElementById("ptr"); }
+function ptrWrap_(){ return document.querySelector(".wrap"); }
+function ptrAtTop_(){
+  return (window.scrollY || document.documentElement.scrollTop || document.body.scrollTop || 0) <= 0;
+}
+function ptrBlocked_(target){
+  if(sheetOpen()) return true;
+  if(document.getElementById("cfm")) return true;
+  if(document.getElementById("tokGate")) return true;
+  var bl = document.getElementById("bootLoad");
+  if(bl && bl.classList.contains("on")) return true;
+  if(ptrRefreshing) return true;
+  if(target && target.closest && target.closest("input, textarea, select, [contenteditable='true'], [contenteditable='']")) return true;
+  return false;
+}
+function ptrClearWrap_(){
+  var w = ptrWrap_(); if(!w) return;
+  w.style.transition = "";
+  w.style.transform = "";
+}
+function ptrSetText_(msg){ var t = document.getElementById("ptrTx"); if(t) t.textContent = msg; }
+function ptrShowPull_(pull){
+  var el = ptrEl_(); if(!el) return;
+  var w = ptrWrap_();
+  var ready = pull >= PTR_TR;
+  var q = Math.max(0, Math.min(1, pull / PTR_TR));
+  el.classList.remove("refreshing", "done");
+  el.classList.toggle("ready", ready);
+  el.style.transition = "none";
+  el.style.opacity = String(Math.min(1, pull / 24));
+  el.style.transform = "translate3d(0," + Math.round(pull - 40) + "px,0)";
+  var arrow = el.querySelector(".ptr-arrow");
+  if(arrow) arrow.style.transform = "rotate(" + Math.round(q * 180) + "deg)";
+  ptrSetText_(ready ? "놓으면 업데이트" : "당겨서 새로고침");
+  if(w){
+    w.style.transition = "none";
+    w.style.transform = "translate3d(0," + Math.round(pull) + "px,0)";
+  }
+}
+function ptrReset_(){
+  var el = ptrEl_();
+  var w = ptrWrap_();
+  if(el){
+    el.classList.remove("ready", "refreshing", "done");
+    el.style.transition = "transform .2s ease, opacity .16s ease";
+    el.style.opacity = "0";
+    el.style.transform = "translate3d(0,-46px,0)";
+    var arrow = el.querySelector(".ptr-arrow");
+    if(arrow) arrow.style.transform = "";
+  }
+  ptrSetText_("당겨서 새로고침");
+  if(w){
+    w.style.transition = "transform .24s cubic-bezier(.2,.8,.2,1)";
+    w.style.transform = "translate3d(0,0,0)";
+  }
+  clearTimeout(ptrWrapTimer);
+  ptrWrapTimer = setTimeout(function(){
+    ptrClearWrap_();
+    if(el) el.style.transition = "";
+  }, 280);
+}
+function ptrStartRefresh_(){
+  if(ptrRefreshing) return;
+  ptrRefreshing = true;
+  var el = ptrEl_();
+  var w = ptrWrap_();
+  if(el){
+    el.classList.remove("ready", "done");
+    el.classList.add("refreshing");
+    el.style.transition = "transform .22s cubic-bezier(.2,.8,.2,1), opacity .16s ease";
+    el.style.opacity = "1";
+    el.style.transform = "translate3d(0,0,0)";
+    var arrow = el.querySelector(".ptr-arrow");
+    if(arrow) arrow.style.transform = "";
+  }
+  ptrSetText_("새로고침 중…");
+  if(w){
+    w.style.transition = "transform .26s cubic-bezier(.2,.8,.2,1)";
+    w.style.transform = "translate3d(0,0,0)";
+  }
+  clearTimeout(ptrWrapTimer);
+  ptrWrapTimer = setTimeout(ptrClearWrap_, 300);
+
+  var t0 = Date.now();
+  function go(){
+    /* 저장·첫 불러오기가 끝나기를 잠깐 기다렸다가 최신 데이터를 받습니다 */
+    if((pendingWrites > 0 || bootFetching) && Date.now() - t0 < 4000){ setTimeout(go, 140); return; }
+    if(!state.live || !(typeof google !== "undefined" && google.script && google.script.run)){
+      setTimeout(function(){ ptrFinish_(true); }, 320);       // 미리보기(파일 열기)
+      return;
+    }
+    var done = false;
+    var guard = setTimeout(function(){ if(done) return; done = true; ptrFinish_(false); }, 28000);
+    fetchLatest_({ silent: false, done: function(ok){
+      if(done) return; done = true; clearTimeout(guard);
+      ptrFinish_(ok);
+    }});
+  }
+  go();
+}
+function ptrFinish_(ok){
+  ptrRefreshing = false;
+  var el = ptrEl_();
+  if(!el) return;
+  el.classList.remove("refreshing", "ready");
+  if(ok) el.classList.add("done");
+  ptrSetText_(ok ? "최신으로 업데이트됐어요" : "불러오지 못했어요");
+  clearTimeout(ptrHideTimer);
+  ptrHideTimer = setTimeout(ptrHide_, ok ? 900 : 1200);
+}
+function ptrHide_(){
+  var el = ptrEl_();
+  if(!el || ptrRefreshing) return;
+  el.classList.remove("ready", "refreshing", "done");
+  el.style.transition = "transform .2s ease, opacity .2s ease";
+  el.style.opacity = "0";
+  el.style.transform = "translate3d(0,-46px,0)";
+  setTimeout(function(){
+    if(el && !el.classList.contains("refreshing")) el.style.transition = "";
+  }, 240);
+}
+function bindPullRefresh_(){
+  if(document.__ptrBound) return;
+  document.__ptrBound = true;
+
+  document.addEventListener("touchstart", function(e){
+    ptrDrag = null;
+    if(e.touches.length !== 1) return;
+    if(ptrRefreshing) return;
+    if(!ptrAtTop_()) return;
+    if(ptrBlocked_(e.target)) return;
+    var t = e.touches[0];
+    ptrDrag = { id: t.identifier, x0: t.clientX, y0: t.clientY, axis: "", pull: 0 };
+  }, { passive: true });
+
+  document.addEventListener("touchmove", function(e){
+    var s = ptrDrag;
+    if(!s) return;
+    var t = null;
+    for(var i = 0; i < e.touches.length; i++){
+      if(e.touches[i].identifier === s.id){ t = e.touches[i]; break; }
+    }
+    if(!t) return;
+    var dx = t.clientX - s.x0, dy = t.clientY - s.y0;
+    if(!s.axis){
+      /* 가로로 더 움직이면 달력 스와이프·뒤로 가기 제스처에 양보 */
+      if(Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy)){ s.axis = "x"; return; }
+      if(Math.abs(dy) > 6){
+        if(dy < 0){ s.axis = "no"; return; }                  // 위로 밀면 그냥 스크롤
+        if(!ptrAtTop_()){ s.axis = "no"; return; }
+        s.axis = "y";
+      } else return;
+    }
+    if(s.axis !== "y") return;
+    if(!ptrAtTop_() || dy <= 0){                           // 그 사이 스크롤됐거나 되돌리면 취소
+      if(s.pull > 0){ s.pull = 0; ptrReset_(); }
+      s.axis = "no";
+      return;
+    }
+    if(e.cancelable) e.preventDefault();                   // iOS 바운스·브라우저 새로고침 방지
+    s.pull = Math.min(PTR_MAX, dy * PTR_K);
+    ptrShowPull_(s.pull);
+  }, { passive: false });
+
+  function ptrEnd_(cancel){
+    var s = ptrDrag; ptrDrag = null;
+    if(!s || s.axis !== "y") return;
+    if(!cancel && s.pull >= PTR_TR) ptrStartRefresh_();
+    else ptrReset_();
+  }
+  document.addEventListener("touchend", function(){ ptrEnd_(false); });
+  document.addEventListener("touchcancel", function(){ ptrEnd_(true); });
+}
 
 function boot(){
   var data = null;
@@ -6522,6 +6750,7 @@ function boot(){
   }
   bindBack();
   bindSheetSwipe();
+  bindPullRefresh_();
 
   if(needRefresh) fetchLatest_({ silent: hadCache });
 }
