@@ -1079,27 +1079,37 @@
   .boot-load.on{display:block;}
   /* ── 당겨서 새로고침(Pull-to-Refresh) ──
      화면 최상단에서 아래로 당기면 상단에 인디케이터가 내려옵니다.
-     당기는 동안에는 .wrap 이 함께 내려오고, 놓으면 서버 데이터를 다시 받습니다. */
+     · 고무줄 감쇠: 손가락 이동량 dy → PTR_MAX*(1-e^(-dy/PTR_MAX)) — 처음엔 손가락을 따라가고 당길수록 점점 저항
+     · 움직임은 requestAnimationFrame 에서 transform·opacity 만 갱신(GPU 합성), 레이아웃 리플로우 없음
+     · 놓으면 cubic-bezier(.22,1,.36,1) 곡선으로 스르륵 제자리로 돌아옵니다. */
   html,body{overscroll-behavior-y:contain;}
+  .wrap.ptr-pulling{will-change:transform;}
   .ptr{position:fixed;left:0;right:0;top:calc(env(safe-area-inset-top) + 6px);z-index:45;
     display:flex;justify-content:center;pointer-events:none;opacity:0;
-    transform:translate3d(0,-46px,0);will-change:transform,opacity;}
+    transform:translate3d(0,-48px,0);will-change:transform,opacity;}
+  .ptr.snap{transition:transform .34s cubic-bezier(.22,1,.36,1),opacity .24s ease;}
+  .ptr.snap-out{transition:transform .32s cubic-bezier(.4,0,.2,1),opacity .22s ease;}
   .ptr-box{display:flex;align-items:center;gap:6px;height:34px;padding:0 13px 0 8px;border-radius:999px;
     background:#fff;color:var(--ink3);font-size:12px;font-weight:700;letter-spacing:-.02em;white-space:nowrap;
-    box-shadow:0 6px 18px rgba(15,23,42,.12),0 0 0 1px rgba(15,23,42,.05);}
+    box-shadow:0 6px 18px rgba(15,23,42,.12),0 0 0 1px rgba(15,23,42,.05);
+    transform-origin:center;will-change:transform;
+    transition:background-color .2s ease,color .2s ease,box-shadow .2s ease;}
+  .ptr.snap .ptr-box{transition:transform .32s cubic-bezier(.22,1,.36,1),background-color .2s ease,color .2s ease,box-shadow .2s ease;}
   .ptr-ic{flex:0 0 20px;width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;
-    background:#EEF2FF;color:#2B5CE6;}
+    background:#EEF2FF;color:#2B5CE6;transition:background-color .2s ease,color .2s ease;}
   .ptr-ic svg{width:13px;height:13px;}
+  .ptr-ic .ptr-arrow{will-change:transform;transform-origin:center;}
   .ptr-ic .ptr-spin,.ptr-ic .ptr-ok{display:none;}
   .ptr.ready .ptr-box{background:#EEF2FF;color:#1E3A8A;box-shadow:0 6px 18px rgba(30,64,175,.18),0 0 0 1px #C7D2FE;}
   .ptr.ready .ptr-ic{background:#1E40AF;color:#fff;}
   .ptr.refreshing .ptr-arrow,.ptr.refreshing .ptr-ok,.ptr.done .ptr-arrow,.ptr.done .ptr-spin{display:none;}
-  .ptr.refreshing .ptr-spin{display:block;animation:ptrSpin .75s linear infinite;}
+  .ptr.refreshing .ptr-spin{display:block;animation:ptrSpin .8s linear infinite;}
   .ptr.refreshing .ptr-ic{background:#1E40AF;color:#fff;}
-  .ptr.done .ptr-ok{display:block;}
+  .ptr.done .ptr-ok{display:block;animation:ptrOkIn .3s cubic-bezier(.34,1.56,.64,1) both;}
   .ptr.done .ptr-ic{background:#ECFDF5;color:#059669;}
   .ptr.done .ptr-box{color:#047857;}
   @keyframes ptrSpin{to{transform:rotate(360deg);}}
+  @keyframes ptrOkIn{from{transform:scale(.4);opacity:0}to{transform:scale(1);opacity:1}}
   .fade-up{animation:fadeUp .45s cubic-bezier(.2,.8,.2,1) both;}
   .grid > *:nth-child(2){animation-delay:.04s;}
   .grid > *:nth-child(3){animation-delay:.08s;}
@@ -6513,15 +6523,28 @@ function hideBootLoad_(){ var el = document.getElementById("bootLoad"); if(el) e
 
 /* ── 당겨서 새로고침(Pull-to-Refresh) ─────────────────────────
    화면 최상단(scrollTop 0)에서 아래로 당기면 상단에 인디케이터가 내려옵니다.
-     · 당기는 중         → "당겨서 새로고침"  (화살표가 당긴 만큼 돌아감)
-     · 기준(PTR_TR) 이상 → "놓으면 업데이트"  (놓으면 새로고침 시작)
+     · 당기는 중         → "당겨서 새로고침"  (화살표가 당긴 비율만큼 연속으로 돌고 커짐)
+     · 기준(PTR_TR) 이상 → "놓으면 업데이트"  (살짝 탄성 — scale 1.08)
      · 놓으면            → 스피너 · "새로고침 중…" → fetchLatest_ 로 시트 데이터를 다시 받음
+   부드러운 모션
+     · 고무줄 감쇠  ptrDamp_(dy) = PTR_MAX * (1 - exp(-dy / PTR_MAX))
+       — 처음엔 손가락을 따라가고 당길수록 저항이 커지며 PTR_MAX 에 부드럽게 수렴
+     · requestAnimationFrame 에서 transform·opacity 만 갱신(GPU 합성, 레이아웃 리플로우 없음)
+       손가락 위치는 지수 감쇠로 살짝 걸러 프레임률과 무관하게 부드럽게 따라갑니다
+     · 손을 놓으면 cubic-bezier(.22,1,.36,1)(약 .36s) 곡선으로 스르륵 제자리로 복귀
    모달·바텀시트·확인창·입력 칸·가로 스와이프 중에는 시작하지 않습니다. */
 var PTR_TR = 62;          // 이만큼(감쇠된 px) 당기면 놓을 때 새로고침
-var PTR_MAX = 96;         // 최대 늘어나는 거리
-var PTR_K = 0.52;         // 손가락 이동량 → 감쇠 계수
+var PTR_MAX = 118;        // 최대 늘어나는 거리(감쇠 곡선의 점근선)
+var PTR_HIDE = -48;       // 인디케이터가 숨는 위치(px)
+var PTR_TAU = 0.024;      // 손가락을 따라가는 시간 상수(초) — 짧을수록 즉각적
 var ptrDrag = null;
 var ptrRefreshing = false;
+var ptrDragging = false;
+var ptrTarget = 0;        // 손가락이 가리키는 감쇠 거리
+var ptrCur = 0;           // 지금 그려진 거리(rAF 가 부드럽게 따라감)
+var ptrRaf = 0;
+var ptrLastT = 0;
+var ptrReady = false;
 var ptrHideTimer = null;
 var ptrWrapTimer = null;
 
@@ -6542,71 +6565,169 @@ function ptrBlocked_(target){
 }
 function ptrClearWrap_(){
   var w = ptrWrap_(); if(!w) return;
+  w.classList.remove("ptr-pulling");
   w.style.transition = "";
   w.style.transform = "";
 }
-function ptrSetText_(msg){ var t = document.getElementById("ptrTx"); if(t) t.textContent = msg; }
-function ptrShowPull_(pull){
+function ptrSetText_(msg){
+  var t = document.getElementById("ptrTx");
+  if(t && t.textContent !== msg) t.textContent = msg;
+}
+/* 고무줄 감쇠 — 손가락 이동량(dy)이 커질수록 저항이 커지고 PTR_MAX 에 부드럽게 수렴합니다. */
+function ptrDamp_(dy){
+  if(!(dy > 0)) return 0;
+  return PTR_MAX * (1 - Math.exp(-dy / PTR_MAX));
+}
+function ptrEaseOut_(q){ var r = 1 - Math.max(0, Math.min(1, q)); return 1 - r * r * r; }
+/* 임계점 도달 순간 아이콘이 살짝 튀는 탄성 */
+function ptrBump_(el){
+  var ic = el.querySelector(".ptr-ic");
+  if(!ic || typeof ic.animate !== "function") return;
+  try{
+    ic.animate([
+      { transform: "scale(1)" },
+      { transform: "scale(1.22)", offset: .42 },
+      { transform: "scale(1.04)" }
+    ], { duration: 340, easing: "cubic-bezier(.34,1.56,.64,1)" });
+  }catch(e){}
+}
+/* 지금 당김 거리(v)를 화면에 반영 — transform · opacity 만 씁니다 */
+function ptrPaint_(v){
   var el = ptrEl_(); if(!el) return;
   var w = ptrWrap_();
-  var ready = pull >= PTR_TR;
-  var q = Math.max(0, Math.min(1, pull / PTR_TR));
-  el.classList.remove("refreshing", "done");
-  el.classList.toggle("ready", ready);
-  el.style.transition = "none";
-  el.style.opacity = String(Math.min(1, pull / 24));
-  el.style.transform = "translate3d(0," + Math.round(pull - 40) + "px,0)";
+  var ready = v >= PTR_TR;
+  if(ready !== ptrReady){
+    ptrReady = ready;
+    el.classList.toggle("ready", ready);
+    if(ready) ptrBump_(el);
+  }
+  var op = Math.max(0, Math.min(1, v / 28));
+  op = op * op * (3 - 2 * op);                             // smoothstep
+  el.style.opacity = op.toFixed(3);
+  el.style.transform = "translate3d(0," + (Math.round((v + PTR_HIDE) * 10) / 10) + "px,0)";
+  var q = Math.max(0, Math.min(1, v / PTR_TR));
   var arrow = el.querySelector(".ptr-arrow");
-  if(arrow) arrow.style.transform = "rotate(" + Math.round(q * 180) + "deg)";
+  if(arrow){
+    var deg = Math.round(q * 1800) / 10;                   // 0.1° 단위 연속 회전
+    arrow.style.transform = "rotate(" + deg + "deg) scale(" + (0.72 + 0.28 * q).toFixed(3) + ")";
+  }
+  var box = el.querySelector(".ptr-box");
+  if(box){
+    var sc = 0.92 + 0.08 * ptrEaseOut_(q) + (ready ? 0.08 : 0);   // 임계점 도달 시 1.08
+    box.style.transform = "scale(" + sc.toFixed(4) + ")";
+  }
   ptrSetText_(ready ? "놓으면 업데이트" : "당겨서 새로고침");
-  if(w){
-    w.style.transition = "none";
-    w.style.transform = "translate3d(0," + Math.round(pull) + "px,0)";
+  if(w) w.style.transform = "translate3d(0," + (Math.round(v * 100) / 100) + "px,0)";
+}
+function ptrRafStop_(){
+  if(ptrRaf){ cancelAnimationFrame(ptrRaf); ptrRaf = 0; }
+  ptrLastT = 0;
+}
+function ptrTick_(t){
+  ptrRaf = 0;
+  if(!ptrDragging) return;
+  var dt = ptrLastT ? Math.min(64, Math.max(1, t - ptrLastT)) : 16.7;
+  ptrLastT = t;
+  /* 프레임률과 무관한 지수 감쇠 추적 — 손가락 끝의 미세한 떨림을 걸러 부드럽게 따라갑니다 */
+  var k = 1 - Math.exp(-dt / (PTR_TAU * 1000));
+  ptrCur += (ptrTarget - ptrCur) * k;
+  if(Math.abs(ptrTarget - ptrCur) < 0.05) ptrCur = ptrTarget;
+  ptrPaint_(ptrCur);
+  if(Math.abs(ptrTarget - ptrCur) >= 0.05){
+    ptrRaf = requestAnimationFrame(ptrTick_);
+  } else {
+    ptrLastT = 0;
   }
 }
-function ptrReset_(){
-  var el = ptrEl_();
-  var w = ptrWrap_();
+function ptrRafStart_(){
+  if(ptrRaf || ptrRefreshing) return;
+  ptrRaf = requestAnimationFrame(ptrTick_);
+}
+/* 되돌아가는 도중에 다시 당기면 지금 위치에서 끊김 없이 이어집니다 */
+function ptrOffset_(){
+  var w = ptrWrap_(); if(!w) return 0;
+  try{
+    var tr = getComputedStyle(w).transform;
+    if(!tr || tr === "none") return 0;
+    var m = new DOMMatrixReadOnly(tr);
+    var y = Number(m.m42) || 0;
+    return Math.max(0, Math.min(PTR_MAX, y));
+  }catch(e){ return 0; }
+}
+function ptrBeginDrag_(){
+  var el = ptrEl_(); var w = ptrWrap_();
+  clearTimeout(ptrWrapTimer); clearTimeout(ptrHideTimer);
+  ptrDragging = true;
+  var from = ptrOffset_();                                 // 복귀 중이었다면 그 위치에서 시작
+  ptrCur = from; ptrTarget = from; ptrReady = false;
   if(el){
-    el.classList.remove("ready", "refreshing", "done");
-    el.style.transition = "transform .2s ease, opacity .16s ease";
+    el.classList.remove("ready","refreshing","done","snap","snap-out");
+    el.style.transition = "none";
+  }
+  if(w){
+    w.classList.add("ptr-pulling");
+    w.style.transition = "none";
+  }
+  ptrPaint_(ptrCur);
+}
+function ptrReset_(){
+  ptrDragging = false;
+  ptrRafStop_();
+  ptrTarget = 0;
+  ptrReady = false;
+  var el = ptrEl_(); var w = ptrWrap_();
+  if(el){
+    el.classList.remove("ready","refreshing","done","snap-out","snap");
+    el.style.transition = "";
+    el.classList.add("snap");
     el.style.opacity = "0";
-    el.style.transform = "translate3d(0,-46px,0)";
-    var arrow = el.querySelector(".ptr-arrow");
-    if(arrow) arrow.style.transform = "";
+    el.style.transform = "translate3d(0," + PTR_HIDE + "px,0)";
+    var box = el.querySelector(".ptr-box"); if(box) box.style.transform = "scale(.92)";
+    var arrow = el.querySelector(".ptr-arrow"); if(arrow) arrow.style.transform = "";
   }
   ptrSetText_("당겨서 새로고침");
   if(w){
-    w.style.transition = "transform .24s cubic-bezier(.2,.8,.2,1)";
+    w.style.transition = "transform .36s cubic-bezier(.22,1,.36,1)";
     w.style.transform = "translate3d(0,0,0)";
   }
   clearTimeout(ptrWrapTimer);
-  ptrWrapTimer = setTimeout(function(){
-    ptrClearWrap_();
-    if(el) el.style.transition = "";
-  }, 280);
+  ptrWrapTimer = setTimeout(ptrCleanup_, 390);
+}
+function ptrCleanup_(){
+  var el = ptrEl_(); var w = ptrWrap_();
+  if(w) ptrClearWrap_();
+  if(el && !ptrDragging && !ptrRefreshing){
+    el.classList.remove("snap","snap-out","ready","done");
+    el.style.transition = "";
+    el.style.opacity = "";
+    el.style.transform = "";
+    var box = el.querySelector(".ptr-box"); if(box) box.style.transform = "";
+    var arrow = el.querySelector(".ptr-arrow"); if(arrow) arrow.style.transform = "";
+  }
 }
 function ptrStartRefresh_(){
   if(ptrRefreshing) return;
   ptrRefreshing = true;
-  var el = ptrEl_();
-  var w = ptrWrap_();
+  ptrDragging = false;
+  ptrRafStop_();
+  ptrTarget = 0; ptrReady = false;
+  var el = ptrEl_(); var w = ptrWrap_();
   if(el){
-    el.classList.remove("ready", "done");
-    el.classList.add("refreshing");
-    el.style.transition = "transform .22s cubic-bezier(.2,.8,.2,1), opacity .16s ease";
+    el.classList.remove("ready","done","snap-out");
+    el.classList.add("snap","refreshing");
+    el.style.transition = "";
     el.style.opacity = "1";
     el.style.transform = "translate3d(0,0,0)";
-    var arrow = el.querySelector(".ptr-arrow");
-    if(arrow) arrow.style.transform = "";
+    var box = el.querySelector(".ptr-box"); if(box) box.style.transform = "scale(1)";
+    var arrow = el.querySelector(".ptr-arrow"); if(arrow) arrow.style.transform = "";
   }
   ptrSetText_("새로고침 중…");
   if(w){
-    w.style.transition = "transform .26s cubic-bezier(.2,.8,.2,1)";
+    w.style.transition = "transform .36s cubic-bezier(.22,1,.36,1)";
     w.style.transform = "translate3d(0,0,0)";
   }
   clearTimeout(ptrWrapTimer);
-  ptrWrapTimer = setTimeout(ptrClearWrap_, 300);
+  ptrWrapTimer = setTimeout(function(){ ptrClearWrap_(); }, 400);
 
   var t0 = Date.now();
   function go(){
@@ -6628,10 +6749,12 @@ function ptrStartRefresh_(){
 function ptrFinish_(ok){
   ptrRefreshing = false;
   if(ok && typeof window.__ledgerClearBadge === "function") window.__ledgerClearBadge();
-  var el = ptrEl_();
-  if(!el) return;
-  el.classList.remove("refreshing", "ready");
-  if(ok) el.classList.add("done");
+  var el = ptrEl_(); if(!el) return;
+  el.classList.remove("refreshing","ready","snap-out");
+  el.classList.add("snap");
+  el.classList.toggle("done", !!ok);
+  el.style.opacity = "1";
+  el.style.transform = "translate3d(0,0,0)";
   ptrSetText_(ok ? "최신으로 업데이트됐어요" : "불러오지 못했어요");
   clearTimeout(ptrHideTimer);
   ptrHideTimer = setTimeout(ptrHide_, ok ? 900 : 1200);
@@ -6639,13 +6762,13 @@ function ptrFinish_(ok){
 function ptrHide_(){
   var el = ptrEl_();
   if(!el || ptrRefreshing) return;
-  el.classList.remove("ready", "refreshing", "done");
-  el.style.transition = "transform .2s ease, opacity .2s ease";
+  el.classList.remove("ready","refreshing","done","snap");
+  el.classList.add("snap-out");
+  el.style.transition = "";
   el.style.opacity = "0";
-  el.style.transform = "translate3d(0,-46px,0)";
-  setTimeout(function(){
-    if(el && !el.classList.contains("refreshing")) el.style.transition = "";
-  }, 240);
+  el.style.transform = "translate3d(0," + PTR_HIDE + "px,0)";
+  clearTimeout(ptrWrapTimer);
+  ptrWrapTimer = setTimeout(ptrCleanup_, 360);
 }
 function bindPullRefresh_(){
   if(document.__ptrBound) return;
@@ -6658,7 +6781,7 @@ function bindPullRefresh_(){
     if(!ptrAtTop_()) return;
     if(ptrBlocked_(e.target)) return;
     var t = e.touches[0];
-    ptrDrag = { id: t.identifier, x0: t.clientX, y0: t.clientY, axis: "", pull: 0 };
+    ptrDrag = { id: t.identifier, x0: t.clientX, y0: t.clientY, axis: "", pull: 0, active: false };
   }, { passive: true });
 
   document.addEventListener("touchmove", function(e){
@@ -6681,19 +6804,21 @@ function bindPullRefresh_(){
     }
     if(s.axis !== "y") return;
     if(!ptrAtTop_() || dy <= 0){                           // 그 사이 스크롤됐거나 되돌리면 취소
-      if(s.pull > 0){ s.pull = 0; ptrReset_(); }
+      if(s.active){ s.pull = 0; ptrReset_(); }
       s.axis = "no";
       return;
     }
     if(e.cancelable) e.preventDefault();                   // iOS 바운스·브라우저 새로고침 방지
-    s.pull = Math.min(PTR_MAX, dy * PTR_K);
-    ptrShowPull_(s.pull);
+    if(!s.active){ s.active = true; ptrBeginDrag_(); }
+    s.pull = ptrDamp_(dy);                                 // 고무줄 감쇠
+    ptrTarget = s.pull;
+    ptrRafStart_();
   }, { passive: false });
 
   function ptrEnd_(cancel){
     var s = ptrDrag; ptrDrag = null;
-    if(!s || s.axis !== "y") return;
-    if(!cancel && s.pull >= PTR_TR) ptrStartRefresh_();
+    if(!s || s.axis !== "y" || !s.active) return;
+    if(!cancel && ptrTarget >= PTR_TR) ptrStartRefresh_();
     else ptrReset_();
   }
   document.addEventListener("touchend", function(){ ptrEnd_(false); });
