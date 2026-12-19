@@ -1,12 +1,13 @@
-/* 우리집 가계부 — service worker (v20261219d)
+/* 우리집 가계부 — service worker (v20261219e)
    · 정적 파일(아이콘·매니페스트)만 캐시합니다.
    · 화면(HTML)은 네트워크 우선 → 4초 안에 못 받으면 캐시로 엽니다.
      HTML 요청은 cache:'no-store' 로 보내 브라우저 HTTP 캐시(GitHub Pages 10분)를
      건너뛰고 항상 서버의 최신 index.html 을 받습니다(새 버전 즉시 반영).
    · Apps Script API(script.google.com)와 글꼴 CDN 등 바깥 요청은 절대 캐시하지 않고
      그대로 내보냅니다. 가계부 데이터는 항상 서버에서 새로 받습니다.
-   · v20261219d: 요약 탭 ✨ AI 한 줄 코멘트 카드(Step 3-1) 추가에 맞춰 캐시 버전만 올림. */
-var VERSION = '20261219d';
+   · v20261219d: 요약 탭 ✨ AI 한 줄 코멘트 카드(Step 3-1) 추가에 맞춰 캐시 버전만 올림.
+   · v20261219e: 입력(+) 화면 🧾 영수증·캡처로 자동 채우기(Step 3-2) 추가에 맞춰 캐시 버전만 올림. */
+var VERSION = '20261219e';
 var CACHE = 'ledger-' + VERSION;
 var CORE = [
   './',
