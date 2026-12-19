@@ -6621,7 +6621,7 @@ function ptrStartRefresh_(){
 }
 function ptrFinish_(ok){
   ptrRefreshing = false;
-  if(ok && typeof clearBadge_ === "function") clearBadge_();
+  if(ok && typeof window.__ledgerClearBadge === "function") window.__ledgerClearBadge();
   var el = ptrEl_();
   if(!el) return;
   el.classList.remove("refreshing", "ready");
