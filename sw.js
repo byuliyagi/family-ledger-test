@@ -1,11 +1,11 @@
-/* 우리집 가계부 — service worker (v20261219a)
+/* 우리집 가계부 — service worker (v20261219b)
    · 정적 파일(아이콘·매니페스트)만 캐시합니다.
    · 화면(HTML)은 네트워크 우선 → 4초 안에 못 받으면 캐시로 엽니다.
      HTML 요청은 cache:'no-store' 로 보내 브라우저 HTTP 캐시(GitHub Pages 10분)를
      건너뛰고 항상 서버의 최신 index.html 을 받습니다(새 버전 즉시 반영).
    · Apps Script API(script.google.com)와 글꼴 CDN 등 바깥 요청은 절대 캐시하지 않고
      그대로 내보냅니다. 가계부 데이터는 항상 서버에서 새로 받습니다. */
-var VERSION = '20261219a';
+var VERSION = '20261219b';
 var CACHE = 'ledger-' + VERSION;
 var CORE = [
   './',
@@ -102,4 +102,78 @@ self.addEventListener('fetch', function (event) {
       });
     })
   );
+});
+
+/* ── Web Push + 홈 화면 앱 아이콘 숫자 배지 (2026-12-19, v20261219b) ──────
+   Edge Function(ledger-push) 가 보내는 payload: { title, body, badgeCount, url }
+   · iOS 홈 화면 앱은 push 이벤트 안에서 showNotification() 을 반드시 불러야
+     알림이 표시됩니다. 이벤트 핸들러 안에서 바로 호출합니다.
+   · 지원 기기에서는 navigator.setAppBadge(badgeCount) 로 앱 아이콘 숫자를 올립니다.
+   · 알림을 누르면 알림을 닫고, 이미 열려 있는 가계부 창을 앞으로 가져오거나
+     새 창을 엽니다. 그리고 clearAppBadge() 로 숫자를 지웁니다(앱을 열면 화면 쪽
+     clearBadge_ 가 서버의 unread_count 도 0으로 맞춥니다). */
+self.addEventListener('push', function (event) {
+  var payload = { title: '💳 꿀복이 가계부', body: '', badgeCount: 0, url: './' };
+  try {
+    if (event.data) {
+      var parsed = event.data.json();
+      if (parsed && typeof parsed === 'object') {
+        payload.title = parsed.title || payload.title;
+        payload.body = parsed.body || '';
+        payload.badgeCount = Number(parsed.badgeCount || 0) || 0;
+        payload.url = parsed.url || './';
+      }
+    }
+  } catch (e) {
+    try { if (event.data) payload.body = event.data.text() || ''; } catch (e2) {}
+  }
+
+  var tasks = [];
+  try {
+    if (payload.badgeCount > 0 && self.navigator && self.navigator.setAppBadge) {
+      var bp = self.navigator.setAppBadge(payload.badgeCount);
+      if (bp && bp.catch) bp.catch(function () {});
+      tasks.push(bp);
+    }
+  } catch (e) {}
+
+  try {
+    var np = self.registration.showNotification(payload.title, {
+      body: payload.body,
+      icon: './icons/icon-192.png',
+      badge: './icons/icon-192.png',
+      data: { url: payload.url }
+    });
+    if (np && np.catch) np.catch(function () {});
+    tasks.push(np);
+  } catch (e) {}
+
+  event.waitUntil(Promise.all(tasks).catch(function () {}));
+});
+
+self.addEventListener('notificationclick', function (event) {
+  try { event.notification.close(); } catch (e) {}
+  var target = './';
+  try { target = (event.notification.data && event.notification.data.url) || './'; } catch (e) {}
+
+  var work = (async function () {
+    try {
+      if (self.navigator && self.navigator.clearAppBadge) await self.navigator.clearAppBadge();
+    } catch (e) {}
+    try {
+      var winList = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+      for (var i = 0; i < winList.length; i++) {
+        var w = winList[i];
+        if (w.url && w.url.indexOf(self.registration.scope) === 0) {
+          try { await w.focus(); return w; } catch (e) {}
+        }
+      }
+    } catch (e) {}
+    try {
+      var u = new URL(target, self.registration.scope).href;
+      if (self.clients.openWindow) return await self.clients.openWindow(u);
+    } catch (e) {}
+    return null;
+  })();
+  event.waitUntil(work);
 });
