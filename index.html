@@ -943,6 +943,38 @@
   .qmore{display:flex;align-items:center;justify-content:center;gap:5px;width:100%;margin:2px 0 6px;padding:12px;
     border-radius:14px;background:#EEF2FF;color:#1E3A8A;font-size:11.5px;font-weight:800;letter-spacing:-.02em;}
 
+  /* ── ✨ 요약 탭 AI 한 줄 코멘트 (Step 3-1, 2026-12-19) ──────────────
+     집계 숫자만으로 Gemini Flash-Lite가 만든 한 줄 소비 코멘트 카드.
+     파스텔 화이트 카드 + 작은 새로고침 버튼(↻). 390px·320px 가로 넘침 없음. */
+  .aicmt{padding:16px 16px 15px;border:1px solid #E6ECFA;
+    background:linear-gradient(180deg,#F7FAFF 0%,#FFFFFF 72%);
+    box-shadow:0 4px 20px rgba(30,64,175,.06);}
+  .aicmt-h{display:flex;align-items:center;justify-content:space-between;gap:8px;}
+  .aicmt-t{display:inline-flex;align-items:center;gap:6px;min-width:0;font-size:12.5px;font-weight:800;
+    color:#1E3A8A;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .aicmt-t .sp{font-size:13px;line-height:1;flex:0 0 auto;}
+  .aicmt-rf{flex:0 0 auto;width:28px;height:28px;border-radius:50%;background:#fff;color:#3B5BDB;
+    display:inline-flex;align-items:center;justify-content:center;box-shadow:0 1px 4px rgba(30,64,175,.14);
+    transition:transform .25s ease,background .15s ease;}
+  .aicmt-rf:active{transform:scale(.92);background:#EEF2FF;}
+  .aicmt-rf svg{width:14px;height:14px;}
+  .aicmt-rf.spin svg{animation:aicmtSpin .7s linear infinite;}
+  @keyframes aicmtSpin{to{transform:rotate(360deg);}}
+  .aicmt-body{margin-top:9px;min-height:22px;font-size:13.5px;font-weight:600;line-height:1.62;
+    color:#27324A;letter-spacing:-.015em;word-break:keep-all;overflow-wrap:anywhere;}
+  .aicmt-body.load .ln{display:block;height:12px;border-radius:6px;margin-top:9px;
+    background:linear-gradient(90deg,#EEF2FA,#E1E8F6,#EEF2FA);background-size:200% 100%;
+    animation:aicmtShine 1.3s linear infinite;}
+  .aicmt-body.load .ln:first-child{margin-top:0;}
+  .aicmt-body.load .ln.short{width:62%;}
+  @keyframes aicmtShine{0%{background-position:0 0}100%{background-position:-200% 0}}
+  .aicmt-body .aicmt-err{font-size:12px;font-weight:600;color:#7A8699;line-height:1.55;}
+  .aicmt-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;
+    font-size:10.5px;font-weight:600;color:#8A96AE;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;}
+  .aicmt-foot:empty{display:none;}
+  .aicmt-foot b{font-weight:700;color:#5B6B8C;}
+  .aicmt-foot span{min-width:0;overflow:hidden;text-overflow:ellipsis;}
+
   /* ── 지난달 같은 기간 비교 ── */
   .cmp{padding:17px 18px 15px;}
   .cmp-h{display:flex;align-items:baseline;justify-content:space-between;gap:8px;}
@@ -1366,7 +1398,7 @@
   };
   ['getBootstrap', 'getData', 'addTransaction', 'updateTransaction', 'deleteTransaction',
    'addIncome', 'updateIncome', 'deleteIncome', 'saveCards', 'saveCategories', 'requestCardUpdate',
-   'getSchedules', 'saveSchedules'].forEach(function (name) {
+   'getSchedules', 'saveSchedules', 'getSummaryAiComment'].forEach(function (name) {
     Runner.prototype[name] = function (arg) { return this._run(name, arg); };
   });
 
@@ -1491,6 +1523,7 @@ var state = {
   msbFor: "",           // 월별 막대를 마지막으로 그린 달 — 달을 옮기면 선택을 그 달로 되돌립니다
   msbSel: "",           // 월별 막대에서 고른 달(그래프 아래 상세에 표시)
   msbCat: null,         // 범례에서 강조한 카테고리(없으면 null)
+  aiCache: {},          // 요약 탭 AI 한 줄 코멘트 — 집계 서명별 응답(메모리)
   live: false
 };
 
@@ -3510,6 +3543,8 @@ function renderSummary(){
   var own = OWNER_ORDER.map(function(o){ return { name:o, amount:(a.owners[o]||0) }; });
 
   var h = '';
+  // ✨ 요약 탭 맨 위 — AI 한 줄 소비 코멘트 (지출이 있을 때만)
+  h += aiCommentCardHtml_(m);
   h += '<section class="card summary fade-up">'
      +   '<div class="sum-top"><span class="sum-label">이번 달 수입 · 지출</span>'
      +     (delta===null
@@ -3660,6 +3695,7 @@ function renderSummary(){
 
   document.getElementById("screen-summary").innerHTML = h;
   bindSummary();
+  syncAiComment_(false);
 }
 
 /* ── 월별 지출 · 카테고리 비율 누적 막대 ──────────────────────
@@ -3788,6 +3824,125 @@ function paintMsb_(){
   var cat = state.msbCat || "";
   box.classList.toggle("dim", !!cat);
   box.innerHTML = msbBodyHtml_(msbData_(state.month), state.msbSel, cat);
+}
+
+/* ── ✨ 요약 탭 AI 한 줄 코멘트 (Step 3-1) ──────────────────────────
+   총지출·전월 대비·상위 카테고리 합계·정기/변동 비율 같은 '집계 숫자'만 서버로 보내
+   Gemini Flash-Lite 가 한 줄 코멘트를 만듭니다. 개별 거래·이름·카드번호는 보내지 않습니다.
+   · 서버: 월 + 집계 서명 캐시(6시간) · refresh:true 면 새로 만듦
+   · 이 기기 메모리(state.aiCache)에도 받아 둬서 화면을 다시 그려도 깜빡이지 않음
+   · 요약 탭을 보고 있을 때만 요청합니다. */
+var aiCmtInflight = {};
+function aiCommentArgs_(m){
+  var list = monthRows_(m);
+  var a = aggregate(list);
+  if(!(a.total > 0)) return null;
+  var today = nowDate_();
+  var isCur = (m === today.slice(0,7));
+  var pc = isCur ? periodCompare_(m) : null;
+  var prevTotal = 0, prevKind = isCur ? "same" : "full", curSame = Math.round(a.total);
+  if(isCur){
+    // 요약 탭 '지난달 같은 기간과 비교'와 같은 숫자 — 이번 달 1일~오늘 vs 지난달 1일~같은 날짜
+    curSame = Math.round((pc && pc.a) || 0);
+    prevTotal = Math.round((pc && pc.b) || 0);
+  } else {
+    prevTotal = Math.round(monthSpend_(prevMonth(m)) || 0);    // 지난달 전체
+  }
+  var cats = Object.keys(a.cats).map(function(c){ return { name:c, amount:a.cats[c]||0 }; })
+    .filter(function(c){ return c.amount > 0; })
+    .sort(function(x,y){ return y.amount - x.amount; })
+    .slice(0,5)
+    .map(function(c){ return { name:c.name, amount:Math.round(c.amount), share:Math.round(pct(c.amount, a.total)*10)/10 }; });
+  var gt = groupTotals(list);
+  var regular = Math.round(gt.sums["고정지출"] || 0);
+  return {
+    month: m, total: Math.round(a.total), count: a.count,
+    curSame: curSame, prevTotal: prevTotal, prevKind: prevKind,
+    day: isCur ? Number(today.slice(8,10)) : 0,
+    top: cats, regular: regular, variable: Math.max(0, Math.round(a.total) - regular)
+  };
+}
+function aiCommentKey_(ag){
+  if(!ag) return "";
+  return ag.month + "|" + ag.total + "|" + ag.count + "|" + ag.curSame + "|" + ag.prevTotal + "|" + ag.prevKind + "|" + ag.regular + "|"
+    + (ag.top||[]).map(function(t){ return t.name + ":" + t.amount; }).join(",");
+}
+function aiCommentCardHtml_(m){
+  if(!aiCommentArgs_(m)) return "";
+  var isCur = (m === nowDate_().slice(0,7));
+  var title = (isCur ? "이번 달" : (Number(m.slice(5,7)) + "월")) + " AI 한 줄 코멘트";
+  return '<section class="card aicmt fade-up" id="aiCmtCard" data-aicmt="1" data-aicmt-m="' + esc(m) + '">'
+    + '<div class="aicmt-h">'
+    +   '<span class="aicmt-t"><span class="sp" aria-hidden="true">✨</span>' + esc(title) + '</span>'
+    +   '<button class="aicmt-rf" id="aiCmtRefresh" data-aicmt-rf="1" type="button" aria-label="AI 코멘트 새로고침" title="새로고침">'
+    +     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11.5a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/></svg>'
+    +   '</button>'
+    + '</div>'
+    + '<div class="aicmt-body" id="aiCmtBody"></div>'
+    + '<div class="aicmt-foot" id="aiCmtFoot"></div>'
+    + '</section>';
+}
+function paintAiCommentLoading_(){
+  var body = document.getElementById("aiCmtBody"); if(!body) return;
+  body.classList.add("load");
+  body.innerHTML = '<span class="ln"></span><span class="ln short"></span>';
+  var foot = document.getElementById("aiCmtFoot"); if(foot) foot.innerHTML = '<span>집계 숫자만으로 만드는 중…</span>';
+  var rf = document.getElementById("aiCmtRefresh"); if(rf) rf.classList.add("spin");
+}
+function paintAiComment_(res, okFlag){
+  var body = document.getElementById("aiCmtBody"); if(!body) return;
+  var rf = document.getElementById("aiCmtRefresh"); if(rf) rf.classList.remove("spin");
+  body.classList.remove("load");
+  var foot = document.getElementById("aiCmtFoot");
+  if(okFlag && res && res.comment){
+    body.textContent = String(res.comment);
+    var at = String(res.at || "");
+    if(foot){
+      foot.innerHTML = '<span>개별 내역 없이 <b>집계 숫자만</b> · Gemini Flash-Lite</span>'
+        + (at ? '<span class="num">' + esc(at.length >= 16 ? at.slice(11,16) : at) + ' 기준</span>' : '');
+    }
+    return;
+  }
+  body.innerHTML = '<span class="aicmt-err">지금은 AI 코멘트를 불러오지 못했어요. 잠시 뒤 새로고침(↻)을 눌러 주세요.</span>';
+  if(foot) foot.innerHTML = '<span>집계 숫자만으로 만드는 한 줄 코멘트</span>';
+}
+function syncAiComment_(force){
+  var scr = document.getElementById("screen-summary");
+  if(!scr || scr.style.display === "none") return;     // 요약 탭을 보고 있을 때만
+  var body = document.getElementById("aiCmtBody"); if(!body) return;
+  var m = state.month;
+  var ag = aiCommentArgs_(m);
+  if(!ag) return;
+  var key = aiCommentKey_(ag);
+  if(!force){
+    var hit = state.aiCache && state.aiCache[key];
+    if(hit && hit.comment){ paintAiComment_(hit, true); return; }
+  }
+  if(!state.live){
+    paintAiComment_({ comment:"이번 달은 장보기와 외식 지출 비중이 가장 커요. 남은 날은 집밥으로 한 끼 챙겨보면 어떨까요.", at:"미리보기" }, true);
+    return;
+  }
+  if(aiCmtInflight[key]) return;
+  aiCmtInflight[key] = true;
+  paintAiCommentLoading_();
+  var args = {};
+  for(var k in ag){ if(Object.prototype.hasOwnProperty.call(ag, k)) args[k] = ag[k]; }
+  if(force) args.refresh = true;
+  function done(res, okFlag){
+    delete aiCmtInflight[key];
+    var curAg = aiCommentArgs_(state.month || m);
+    if(aiCommentKey_(curAg) !== key) return;             // 다른 달로 옮겨 갔으면 그리지 않음
+    if(okFlag && res && res.ok && res.ai && res.comment){
+      state.aiCache = state.aiCache || {};
+      state.aiCache[key] = res;
+      paintAiComment_(res, true);
+    } else {
+      paintAiComment_(null, false);
+    }
+  }
+  google.script.run.withSuccessHandler(function(res){ done(res, true); })
+    .withFailureHandler(function(err){ done(null, false); })
+    .getSummaryAiComment(args);
 }
 
 /* 요약 상단 — 지난달 같은 기간(1일~오늘)과 비교 */
@@ -4008,6 +4163,7 @@ function bindSummary(){
     var li = e.target.closest("[data-tx]");
     if(li && !e.target.closest("button")){ openTxSheet(li.getAttribute("data-tx")); return; }
     var b = e.target.closest("button"); if(!b) return;
+    if(b.id === "aiCmtRefresh"){ syncAiComment_(true); return; }
     if(b.hasAttribute("data-manage")){ openCardSheet(); return; }
     if(b.hasAttribute("data-cardupd")){ openCardUpdateSheet(); return; }
     if(b.hasAttribute("data-go")){ switchTab(b.getAttribute("data-go")); return; }
@@ -6376,6 +6532,7 @@ function switchTab(tab, opts){
   if(tab==="cards") renderCards();
   if(tab==="list") renderList();
   if(tab==="category") renderCategory();
+  if(tab==="summary") syncAiComment_(false);
   updateBackBtn();
 }
 
