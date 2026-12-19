@@ -119,9 +119,15 @@
   @media (max-width:429px){
     .inst-pill{padding:7px 8px;gap:0;}
     .inst-pill .ip-full{display:none;}
+    /* 알림 벨 버튼이 상단에 들어와 390px 폰에서는 좌우 여백·간격을 줄이고,
+       다른 탭(요약·내역·카드)에서는 「앱 설치」를 달력 탭에만 남깁니다(홈 화면 앱에서는 원래 숨김).
+       브라우저로 열었을 때 달력의 「정기 일정」은 아이콘만 보입니다. */
+    .hdr{padding-left:12px;padding-right:12px;}
+    .hdr-in{gap:6px;}
+    body:not([data-tab="calendar"]) .inst-pill{display:none;}
+    body[data-tab="calendar"].need-install .sched-pill>span{display:none;}
   }
-  /* 아주 좁은 화면(≤389px): 다른 탭은 제목(요약·내역·카드)이 짧아 자리가 없어
-     설치 버튼을 달력(첫 화면)에만 보이고, 「정기 일정」은 아이콘만 보입니다. */
+  /* 아주 좁은 화면(≤389px)에서도 다른 탭의 「앱 설치」는 달력에만 보입니다. */
   @media (max-width:389px){
     body:not([data-tab="calendar"]) .inst-pill{display:none;}
     body.need-install .sched-pill>span{display:none;}
