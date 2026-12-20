@@ -1,4 +1,4 @@
-/* 우리집 가계부 — service worker (v20261219e)
+/* 우리집 가계부 — service worker (v20261220a)
    · 정적 파일(아이콘·매니페스트)만 캐시합니다.
    · 화면(HTML)은 네트워크 우선 → 4초 안에 못 받으면 캐시로 엽니다.
      HTML 요청은 cache:'no-store' 로 보내 브라우저 HTTP 캐시(GitHub Pages 10분)를
@@ -6,18 +6,19 @@
    · Apps Script API(script.google.com)와 글꼴 CDN 등 바깥 요청은 절대 캐시하지 않고
      그대로 내보냅니다. 가계부 데이터는 항상 서버에서 새로 받습니다.
    · v20261219d: 요약 탭 ✨ AI 한 줄 코멘트 카드(Step 3-1) 추가에 맞춰 캐시 버전만 올림.
-   · v20261219e: 입력(+) 화면 🧾 영수증·캡처로 자동 채우기(Step 3-2) 추가에 맞춰 캐시 버전만 올림. */
-var VERSION = '20261219e';
+   · v20261219e: 입력(+) 화면 🧾 영수증·캡처로 자동 채우기(Step 3-2) 추가에 맞춰 캐시 버전만 올림.
+   · v20261220a: 앱 아이콘 교체(말린 꼬리 돼지 + 골드 림라이트)에 맞춰 아이콘·매니페스트 ?v= 갱신 및 캐시 버전 올림. */
+var VERSION = '20261220a';
 var CACHE = 'ledger-' + VERSION;
 var CORE = [
   './',
   './index.html',
-  './manifest.webmanifest',
-  './icons/icon-192.png',
-  './icons/icon-512.png',
-  './icons/icon-maskable-512.png',
-  './icons/apple-touch-icon-180.png',
-  './icons/favicon.svg'
+  './manifest.webmanifest?v=20261220a',
+  './icons/icon-192.png?v=20261220a',
+  './icons/icon-512.png?v=20261220a',
+  './icons/icon-maskable-512.png?v=20261220a',
+  './icons/apple-touch-icon-180.png?v=20261220a',
+  './icons/favicon.svg?v=20261220a'
 ];
 
 /* HTML(화면) 요청을 서버에서 새로 받습니다 — 브라우저 HTTP 캐시를 건너뜁니다.
