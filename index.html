@@ -4602,7 +4602,16 @@ function sendAddTx_(payload, temp, force){
     if(res && res.ok && res.skipped){
       var k0 = indexOfRow_(state.tx, temp.row);
       if(k0 >= 0) state.tx.splice(k0, 1);
-      renderAll();
+      /* 건너뛴 저장이어도 서버가 돌려준 기존 행이 이 기기 상태에 없으면 반영합니다. */
+      var st = res.tx || null, stRow = st ? Number(st.row) : 0;
+      if(st && stRow > 0 && indexOfRow_(state.tx, stRow) < 0){
+        state.tx.push(st);
+        cacheStateNow_();
+        renderAll();
+      } else {
+        renderAll();
+        if(!(st && stRow > 0)) reconcileAfterDup_(0);
+      }
       return;
     }
     if(res && res.ok){
@@ -4620,18 +4629,27 @@ function sendAddTx_(payload, temp, force){
     }
     var k = indexOfRow_(state.tx, temp.row);
     if(k >= 0) state.tx.splice(k, 1);
-    renderAll();
     if(res && res.duplicate && !force){
       var ex = res.existingTx || null;
+      var exRow = ex ? Number(ex.row) : 0;
+      /* 이미 있던 내역이 이 기기 상태에 아직 없을 때(다른 기기·알림 자동기입 등) —
+         서버가 돌려준 기존 행을 화면과 캐시에 먼저 반영해, 내역이 사라져 보이지 않게 합니다. */
+      if(ex && exRow > 0 && indexOfRow_(state.tx, exRow) < 0){
+        state.tx.push(ex);
+        cacheStateNow_();
+      }
+      renderAll();
       askConfirm_({
         title: res.message || "같은 날짜·카드·금액 내역이 이미 있습니다.",
-        sub: (ex ? esc(ex.desc || ex.category || "기존 내역") + " · <b>" + won(ex.amount) + "원</b><br>" : "")
+        sub: (ex ? dupExistingLine_(ex) + "<br>" : "")
            + "같은 내역이 이미 있어 저장하지 않았어요. 그래도 추가할까요?",
         ok: "추가",
-        onOk: function(){ retryAddTx_(payload); }
+        onOk: function(){ retryAddTx_(payload); reconcileAfterDup_(0); },
+        onCancel: function(){ reconcileAfterDup_(0); }
       });
       return;
     }
+    renderAll();
     saveFailed_((res && res.error) ? ("저장하지 못했어요 · " + res.error) : null);
   }).withFailureHandler(function(err){
     pendingWrites--;
@@ -4647,6 +4665,32 @@ function forceAddPayload_(payload){
   for(var k in payload){ if(Object.prototype.hasOwnProperty.call(payload, k)) o[k] = payload[k]; }
   o.force = true;
   return o;
+}
+
+/* 중복 안내에 보여 줄 기존 내역 한 줄 — 날짜 · 카드 · 내역 · 금액 */
+function dupExistingLine_(ex){
+  var parts = [];
+  if(ex.date) parts.push(dayLabel(ex.date));
+  var cn = "";
+  try{ cn = cardOfTx(ex).name || ""; }catch(e){ cn = ""; }
+  if(cn) parts.push(cn);
+  parts.push(ex.desc || ex.category || "기존 내역");
+  return esc(parts.join(" · ")) + " · <b>" + won(ex.amount) + "원</b>";
+}
+
+/* 중복 안내 창을 닫은 뒤(취소·추가 모두) 서버 기준으로 화면과 캐시를 한 번 맞춥니다.
+   저장이 아직 진행 중이면 그 저장이 끝난 다음에만 불러, 방금 넣은 행을 덮어쓰지 않습니다. */
+function reconcileAfterDup_(tries){
+  tries = Number(tries) || 0;
+  if(pendingWrites > 0 || bootFetching){
+    if(tries < 40) setTimeout(function(){ reconcileAfterDup_(tries + 1); }, 250);
+    return;
+  }
+  fetchLatest_({ silent: true, guardWrites: true, done: function(ok){
+    if(!ok && tries < 40 && (pendingWrites > 0 || bootFetching)){
+      setTimeout(function(){ reconcileAfterDup_(tries + 1); }, 250);
+    }
+  }});
 }
 
 /* 중복 확인 창에서 '추가'를 고른 경우 — 화면에 다시 올리고 force:true로 저장합니다. */
@@ -5569,7 +5613,9 @@ function askConfirm_(opt){
       if(fn) setTimeout(fn, 0);
       return;
     }
+    var fnNo = CFM && CFM.onCancel;
     closeConfirm_();
+    if(fnNo) setTimeout(fnNo, 0);
   };
 }
 /* "내용 · 12,300원" 한 줄 */
@@ -6849,6 +6895,8 @@ function fetchLatest_(opts){
       if(cb) cb(false);
       return;
     }
+    /* guardWrites: 저장이 아직 진행 중이면 이 응답으로 덮어쓰지 않습니다(방금 넣은 임시 행 보호). */
+    if(opts.guardWrites && pendingWrites > 0){ if(cb) cb(false); return; }
     applyData(d);
     if(!state.month) state.month = state.now.slice(0,7);
     repaintAfterRefresh_();
