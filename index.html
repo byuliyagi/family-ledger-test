@@ -1462,7 +1462,7 @@
   };
   ['getBootstrap', 'getData', 'addTransaction', 'updateTransaction', 'deleteTransaction',
    'addIncome', 'updateIncome', 'deleteIncome', 'saveCards', 'saveCategories', 'requestCardUpdate',
-   'getSchedules', 'saveSchedules', 'getSummaryAiComment'].forEach(function (name) {
+   'getSchedules', 'saveSchedules', 'getSummaryAiComment', 'saveCardBilling'].forEach(function (name) {
     Runner.prototype[name] = function (arg) { return this._run(name, arg); };
   });
   /* 영수증 사진(수백 KB base64)은 GET 대신 POST 로 보냅니다. */
@@ -1933,6 +1933,8 @@ function cmpBadgeHtml_(cur, prev){
 var BILL_KEY = "ledger_card_billing_v1";
 var BILL_KNOWN = { "하나카드": 13, "현대카드": 12 };
 var billStore = null;
+var billPushing = 0;      /* 서버 저장 요청 진행 중인 개수 */
+var billMigrated = false; /* 이 기기 설정을 서버로 한 번 올렸는지 */
 
 function billStoreLoad_(){
   if(billStore) return billStore;
@@ -1946,6 +1948,53 @@ function billStoreLoad_(){
 }
 function billStoreSave_(){
   try{ window.localStorage.setItem(BILL_KEY, JSON.stringify(billStore || {})); }catch(e){}
+}
+/* 서버(getBootstrap 의 cardBilling) 설정을 이 기기 값에 합칩니다.
+   · 서버에 값이 있으면 서버가 우선 → 홈 화면 앱을 다시 설치하거나 다른 기기에서 열어도 유지됩니다.
+   · 서버가 비어 있고 이 기기에만 값이 있으면 한 번 올려 둡니다(자동 이전). */
+function billStoreApplyServer_(d){
+  if(!d || !("cardBilling" in d)) return;
+  if(billPushing > 0) return;                 /* 방금 저장한 값이 서버 응답보다 먼저 화면에 남도록 */
+  var server = (d.cardBilling && typeof d.cardBilling === "object") ? d.cardBilling : {};
+  var local = billStoreLoad_();
+  var names = Object.keys(server);
+  if(names.length){
+    var merged = {};
+    for(var k in local){ if(Object.prototype.hasOwnProperty.call(local, k)) merged[k] = local[k]; }
+    for(var i=0;i<names.length;i++){
+      var v = server[names[i]];
+      if(v && typeof v === "object") merged[names[i]] = v;
+    }
+    billStore = merged;
+    billStoreSave_();
+    return;
+  }
+  var hasLocal = false;
+  for(var k2 in local){ if(Object.prototype.hasOwnProperty.call(local, k2)){ hasLocal = true; break; } }
+  if(hasLocal && !billMigrated){
+    billMigrated = true;
+    billStorePush_({ silent: true });
+  }
+}
+/* 이 기기의 카드 설정 전체를 서버(스크립트 속성 CARD_BILLING_JSON)에 저장합니다.
+   실패해도 이 기기(localStorage)에는 이미 저장돼 있고, 사용자에게 안내합니다. */
+function billStorePush_(opts){
+  opts = (typeof opts === "string") ? { okMsg: opts } : (opts || {});
+  if(!state.live) return;
+  if(!(typeof google !== "undefined" && google.script && google.script.run)) return;
+  var cur = billStoreLoad_();
+  var payload = {};
+  for(var k in cur){ if(Object.prototype.hasOwnProperty.call(cur, k)) payload[k] = cur[k]; }
+  billPushing++;
+  google.script.run.withSuccessHandler(function(res){
+    billPushing = Math.max(0, billPushing - 1);
+    if(!(res && res.ok) && !opts.silent){
+      toast("서버에 저장하지 못했어요 · 이 기기에는 저장됐어요");
+    }
+  }).withFailureHandler(function(err){
+    billPushing = Math.max(0, billPushing - 1);
+    if(!opts.silent) toast("서버에 저장하지 못했어요 · 이 기기에는 저장됐어요");
+  }).saveCardBilling({ billing: payload });
 }
 function looksDebitCard_(c){
   var s = String((c && c.name) || "") + " " + String((c && c.brand) || "");
@@ -5979,6 +6028,7 @@ function saveBillEdit_(){
     perfBasis: (e.perfBasis === "cycle" && e.mode !== "debit" && typeof e.day === "number") ? "cycle" : "month"
   };
   billStoreSave_();
+  billStorePush_({});
   closeSheet();
   var msg;
   if(perfTarget > 0 && typeof st[e.name].day === "number") msg = "결제일과 목표 실적을 저장했어요";
@@ -6810,6 +6860,8 @@ function applyData(d, opts){
   if(d.schedules) state.schedules = normalizeSchedules_(d.schedules);
   state.cardUpdate = d.cardUpdateStatus || null;
   state.now = d.now || state.now;
+  /* 카드 결제일·목표 실적 설정 — 서버(cardBilling) 값을 이 기기 저장값에 합칩니다. */
+  billStoreApplyServer_(d);
   // 받은 데이터를 기기에 저장 — 다음에 앱을 열 때 서버를 기다리지 않고 이걸로 바로 그립니다.
   // 거래·수입·카드·카테고리를 저장하거나 수정할 때도 서버가 돌려준 최신 데이터가 여기로 들어옵니다.
   if(state.live && !opts.noCache) writeBootCache_(d);
