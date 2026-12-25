@@ -2510,6 +2510,61 @@ function sumAmt_(list){
   return (list || []).reduce(function(s, x){ return s + Number(x.amount || 0); }, 0);
 }
 function amtDesc_(a, b){ return Number(b.amount || 0) - Number(a.amount || 0); }
+/* ── 최신순 정렬 (2026-12-25) ─────────────────────────────────────
+   같은 날짜 안에서는 카드 종류와 무관하게 결제 시각이 가장 늦은 내역이 맨 위로 옵니다.
+   · 시각은 desc 안의 "(09:46 승인)"·"(14:32 승인 · 6396)"·"(12:49 취소)"·
+     "(네이버페이 20:50 승인 · …)" 같은 표기에서 HH:MM 을 읽습니다.
+   · 시각이 없는 내역(수동 입력·관리비·일부 일시불 등)은 같은 날짜의 행 순서상
+     바로 앞(작은 행 번호)에 있는 시각 있는 내역과 같은 시각으로 보고, 행 번호가 클수록
+     (나중에 추가된 것일수록) 위로 올립니다. 앞에 시각 있는 내역이 없으면 그 날 맨 아래로 갑니다.
+   행 번호만으로는 최근 카드 일괄 반영 때 순서가 뒤섞여서(예: 12/12 하나카드 17:56 승인이
+   21:31 승인 뒤 행에 들어옴) 승인 시각을 우선합니다. */
+function txTimeMin_(t){
+  var s = String((t && t.desc) || "");
+  var m = /(\d{1,2}):(\d{2})\s*(?:승인|취소)/.exec(s) || /\((\d{1,2}):(\d{2})/.exec(s);
+  if(!m) return -1;
+  var h = Number(m[1]), mi = Number(m[2]);
+  if(!(h >= 0 && h < 24 && mi >= 0 && mi < 60)) return -1;
+  return h * 60 + mi;
+}
+function txRecentRank_(list){
+  var byDate = {};
+  (list || []).forEach(function(t){
+    var d = String(t.date || "").slice(0, 10);
+    if(!byDate[d]) byDate[d] = [];
+    byDate[d].push(t);
+  });
+  var rank = {};
+  Object.keys(byDate).forEach(function(d){
+    var arr = byDate[d].slice().sort(function(a, b){ return Number(a.row || 0) - Number(b.row || 0); });
+    var last = -1;
+    arr.forEach(function(t){
+      var m = txTimeMin_(t);
+      if(m >= 0) last = m;
+      rank[d + "|" + Number(t.row || 0)] = { m: m >= 0 ? m : last, r: Number(t.row || 0) };
+    });
+  });
+  return rank;
+}
+function txRecentCmp_(rank){
+  return function(a, b){
+    var da = String(a.date || "").slice(0, 10), db = String(b.date || "").slice(0, 10);
+    if(da !== db) return db.localeCompare(da);
+    var ka = rank[da + "|" + Number(a.row || 0)] || { m: -1, r: Number(a.row || 0) };
+    var kb = rank[db + "|" + Number(b.row || 0)] || { m: -1, r: Number(b.row || 0) };
+    if(ka.m !== kb.m) return kb.m - ka.m;
+    return kb.r - ka.r;
+  };
+}
+/* 날짜 최신순 + 같은 날짜 안에서는 결제 시각 최신순. asc=true 면 그 반대(오래된순) */
+function sortTxRecent_(list, asc){
+  var arr = (list || []).slice();
+  var cmp = txRecentCmp_(txRecentRank_(arr));
+  arr.sort(asc ? function(a, b){ return -cmp(a, b); } : cmp);
+  return arr;
+}
+/* 수입은 시각이 없어 행 번호 내림차순(나중에 기록한 것부터) */
+function incRecent_(a, b){ return Number(b.row || 0) - Number(a.row || 0); }
 function ownerDot_(o){
   return ownerAccent(o);
 }
@@ -3052,7 +3107,7 @@ function calDetailHtml_(){
     order.sort().reverse();
     order.forEach(function(d){
       var g = map[d];
-      g.tx.sort(amtDesc_); g.inc.sort(amtDesc_);
+      g.tx = sortTxRecent_(g.tx, false); g.inc.sort(incRecent_);
       if(!sel){
         var de = sumAmt_(g.tx), di = sumAmt_(g.inc), sums = [];
         if(de) sums.push('<b class="neg">' + won(de) + '원</b>');
@@ -4982,19 +5037,20 @@ function txKey(t){ return String(t.date||"") + "-" + ("000000" + Number(t.row||0
 function sortTx(list){
   var arr = list.slice();
   if(state.sort === "date_asc"){
-    arr.sort(function(a,b){ return txKey(a).localeCompare(txKey(b)); });
+    return sortTxRecent_(list, true);
   } else if(state.sort === "amt_desc"){
     arr.sort(function(a,b){ return (Number(b.amount||0) - Number(a.amount||0)) || txKey(b).localeCompare(txKey(a)); });
   } else if(state.sort === "amt_asc"){
     arr.sort(function(a,b){ return (Number(a.amount||0) - Number(b.amount||0)) || txKey(b).localeCompare(txKey(a)); });
   } else if(state.sort === "card"){
+    var cmp = txRecentCmp_(txRecentRank_(arr));
     arr.sort(function(a,b){
       var ca = cardSortIndex(cardOfTx(a).name), cb = cardSortIndex(cardOfTx(b).name);
       if(ca !== cb) return ca - cb;
-      return txKey(b).localeCompare(txKey(a));
+      return cmp(a, b);
     });
   } else {
-    arr.sort(function(a,b){ return txKey(b).localeCompare(txKey(a)); });
+    return sortTxRecent_(list, false);
   }
   return arr;
 }
